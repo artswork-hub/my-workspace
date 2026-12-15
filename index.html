@@ -864,6 +864,9 @@
   .kgs-link:hover{ color:var(--seal); border-bottom-color:var(--seal); }
   .kgs-sel{ width:100%; padding:5px 6px; font-size:12.5px; }
   .kgs-inp{ width:100%; padding:5px 8px; font-size:12.5px; }
+  .kgs-name-in{ border:none; background:transparent; outline:none; font:inherit; font-weight:500; color:inherit; padding:2px 0; border-bottom:1px dashed transparent; max-width:100%; }
+  .kgs-name-in:hover{ border-bottom-color:#C9CFD9; }
+  .kgs-name-in:focus{ border-bottom-color:var(--teal, #F2784B); }
   .kgs-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle; }
   .kgs-badge{ display:inline-flex; align-items:center; font-size:12.5px; }
   .kgs-muted{ color:var(--ink-faint); }
@@ -1460,6 +1463,16 @@
         <div class="page-sub" style="margin:-2px 0 10px;">製作人要刪除合作廠商時，會先送到這裡，由你核准後才會真的刪除。</div>
         <div class="card" style="padding:0;margin-bottom:0;"><div id="kgsDeleteList"></div></div>
       </div>
+      <div id="auditBox" style="display:none;margin-bottom:20px;">
+        <div class="card-head" style="margin-bottom:8px;"><div class="card-title">🕘 修改紀錄</div><button class="icon-btn kgs-btn2" id="auditRefresh">重新整理</button></div>
+        <div class="page-sub" style="margin:-2px 0 10px;">記錄每個帳號新增、修改、刪除了什麼，保留最近 3 個月，只有管理者看得到。</div>
+        <div class="add-form" style="margin-bottom:8px;flex-wrap:wrap;">
+          <select class="f-name" id="auditWho" style="max-width:170px;flex:none;"></select>
+          <select class="f-name" id="auditCat" style="max-width:150px;flex:none;"></select>
+          <input class="f-name" id="auditQ" type="text" placeholder="搜尋內容" style="max-width:200px;flex:none;">
+        </div>
+        <div class="card" style="padding:0;margin-bottom:0;"><div id="auditList"></div></div>
+      </div>
       <div style="height:20px;"></div>
 
       <div class="card-head" style="margin-bottom:12px;">
@@ -1665,6 +1678,7 @@
         kgShows, kgProducers, kgProducerMeta, kgVenueContacts, kgRosterSeries, kgRosterSessions,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       }, { merge: true });
+      try{ auditPersonalCheck(); }catch(ae){ console.error(ae); }
     }catch(err){
       console.error('雲端儲存失敗', err);
     }
@@ -1808,11 +1822,15 @@
       seen.add(v.id);
       if(!v.createdAt) v.createdAt = Date.now();
       const j = kgsJ(v);
-      if(kgsVendorBase[v.id] !== j){ await col.doc(v.id).set(kgsClone(v)); kgsVendorBase[v.id] = j; }
+      if(kgsVendorBase[v.id] !== j){
+        let oldV; try{ oldV = kgsVendorBase[v.id] !== undefined ? JSON.parse(kgsVendorBase[v.id]) : undefined; }catch(pe){}
+        await col.doc(v.id).set(kgsClone(v)); kgsVendorBase[v.id] = j;
+        try{ auditDiffItem(AUDIT_CAT.kgVendors, oldV, kgsClone(v), v.id); }catch(ae){}
+      }
     }
     // 刪除廠商：只有管理員做得到（製作人要走「申請刪除」，Firebase 規則也會擋）
     if(kgsIsOwner()){
-      for(const id of Object.keys(kgsVendorBase)){ if(!seen.has(id)){ await col.doc(id).delete(); delete kgsVendorBase[id]; } }
+      for(const id of Object.keys(kgsVendorBase)){ if(!seen.has(id)){ let oldV; try{ oldV = JSON.parse(kgsVendorBase[id]); }catch(pe){} await col.doc(id).delete(); delete kgsVendorBase[id]; try{ auditDiffItem(AUDIT_CAT.kgVendors, oldV, undefined, id); }catch(ae){} } }
     }
   }
   async function kgsLoadShared(){
@@ -1845,13 +1863,116 @@
       kgsShowShareNotice('藝業合作共用資料讀取失敗：請先到 Firebase 設定 shared 的讀寫規則');
     }
   }
+
+  /* ================= 修改紀錄：誰、什麼時候、改了什麼（auditLog 集合；只有管理者看得到，保留 3 個月） ================= */
+  const AUDIT_KEEP_DAYS = 90;
+  const AUDIT_CAT = { kgShows:'演出', kgRosterSeries:'班表系列', kgRosterSessions:'班表場次', kgTransactions:'收支明細', kgDeleteRequests:'刪除申請', kgCalEvents:'活動日曆', pcEpisodes:'Podcast 集數', pcMeetings:'Podcast 會議', kgVendors:'合作廠商', kgProducers:'帳號名單', kgProducerMeta:'帳號設定', kgVenueContacts:'場地聯絡簿', projects:'個人專案', todos:'個人待辦', events:'個人行事曆', approvals:'帳號審核' };
+  const AUDIT_SKIP = new Set(['id','createdAt','updatedAt','_id']);
+  const AUDIT_NAMEKEYS = ['name','title','topic','theme','label','episode','ep','company','vendor','venue','desc','note'];
+  const AUDIT_FIELD = { name:'名稱', title:'名稱', label:'名稱', status:'狀態', type:'類型', date:'日期', dt:'日期時間', time:'時間', producer:'製作人', venue:'場地', county:'縣市', price:'票價', seats:'座位數', ticketStatus:'售票狀態', ticketCount:'線上購票', onsite:'現場購票', performers:'演出者', cast:'演員', note:'備註', contact:'聯絡窗口', how:'聯絡方式', owner:'負責人', host:'主持人', guest:'嘉賓', ep:'集數', recDate:'錄音日期', script:'腳本連結', publishUrl:'上架連結', place:'地點', agenda:'討論事項', minutes:'會議紀錄', content:'內容', topic:'主題', role:'權限', email:'帳號', archived:'封存', pct:'進度', done:'完成', amount:'金額', category:'類別', settle:'結算狀態', schedule:'頻率' };
+  const auditField = k => AUDIT_FIELD[k] || k;
+  const auditShort = (v, n) => { let t = (v === undefined || v === null || v === '') ? '（空）' : (typeof v === 'object' ? JSON.stringify(v) : String(v)); t = t.replace(/\s+/g,' '); return t.length > (n||36) ? t.slice(0, n||36) + '…' : t; };
+  const auditLabel = (it, fallback) => { if(it && typeof it === 'object'){ for(const k of AUDIT_NAMEKEYS){ if(it[k]) return auditShort(it[k], 30); } } return typeof it === 'string' ? it : (fallback || (it && it.id) || ''); };
+  let auditQueue = [];
+  function auditPush(cat, act, label, detail){ auditQueue.push({ cat, act, label: label || '', detail: detail || '' }); }
+  function auditDiffItem(cat, oldIt, newIt, key){
+    if(oldIt === undefined && newIt !== undefined){ auditPush(cat, '新增', auditLabel(newIt, key)); return; }
+    if(newIt === undefined && oldIt !== undefined){ auditPush(cat, '刪除', auditLabel(oldIt, key)); return; }
+    if(kgsJ(oldIt) === kgsJ(newIt)) return;
+    const parts = [];
+    if(oldIt && newIt && typeof oldIt === 'object' && typeof newIt === 'object'){
+      const keys = new Set(Object.keys(oldIt).concat(Object.keys(newIt)));
+      keys.forEach(k=>{ if(AUDIT_SKIP.has(k)) return; if(kgsJ(oldIt[k]) !== kgsJ(newIt[k])) parts.push(`${auditField(k)}：${auditShort(oldIt[k])} → ${auditShort(newIt[k])}`); });
+    }else parts.push(`${auditShort(oldIt)} → ${auditShort(newIt)}`);
+    if(parts.length) auditPush(cat, '修改', auditLabel(newIt, key), parts.slice(0, 6).join('；') + (parts.length > 6 ? `；…共 ${parts.length} 項` : ''));
+  }
+  function auditDiffList(cat, oldL, newL, idOf){
+    idOf = idOf || (x=>x.id);
+    const om = new Map((oldL || []).map(x=>[idOf(x), x])), nm = new Map((newL || []).map(x=>[idOf(x), x]));
+    nm.forEach((it, id)=>auditDiffItem(cat, om.get(id), it, id));
+    om.forEach((it, id)=>{ if(!nm.has(id)) auditDiffItem(cat, it, undefined, id); });
+  }
+  function auditDiffMap(cat, oldM, newM){
+    oldM = oldM || {}; newM = newM || {};
+    Object.keys(newM).forEach(k=>{ if(kgsJ(oldM[k]) !== kgsJ(newM[k])){ const e = auditQueue.length; auditDiffItem(cat, oldM[k], newM[k], k); for(let i = e; i < auditQueue.length; i++) auditQueue[i].label = k; } });
+    Object.keys(oldM).forEach(k=>{ if(!(k in newM)){ const e = auditQueue.length; auditDiffItem(cat, oldM[k], undefined, k); for(let i = e; i < auditQueue.length; i++) auditQueue[i].label = k; } });
+  }
+  function auditDiffShared(base, local){
+    if(!base) return;
+    KGS_LISTS.forEach(k=>auditDiffList(AUDIT_CAT[k] || k, base[k], local[k]));
+    auditDiffList(AUDIT_CAT.kgProducers, base.kgProducers, local.kgProducers, x=>x);
+    KGS_MAPS.forEach(k=>auditDiffMap(AUDIT_CAT[k] || k, base[k], local[k]));
+  }
+  async function auditFlush(){
+    if(!auditQueue.length || !currentUser) { auditQueue = []; return; }
+    const items = auditQueue; auditQueue = [];
+    try{
+      const who = getDisplayName(), email = currentUser.email || '';
+      const t0 = Date.now();
+      for(let i = 0; i < items.length; i += 400){
+        const batch = fbDb.batch();
+        items.slice(i, i + 400).forEach((x, j)=>{ batch.set(fbDb.collection('auditLog').doc(), { t: t0 + i + j, uid: currentUser.uid, who, email, cat: x.cat, act: x.act, label: x.label, detail: x.detail }); });
+        await batch.commit();
+      }
+    }catch(err){ console.error('寫入修改紀錄失敗', err); }
+  }
+  function auditLog(cat, act, label, detail){ auditPush(cat, act, label, detail); auditFlush(); }
+  async function auditPurge(){
+    if(!kgsIsOwner()) return;
+    try{
+      const cutoff = Date.now() - AUDIT_KEEP_DAYS * 86400000;
+      for(let n = 0; n < 5; n++){
+        const qs = await fbDb.collection('auditLog').where('t', '<', cutoff).limit(300).get();
+        if(qs.empty) break;
+        const b = fbDb.batch(); qs.forEach(d=>b.delete(d.ref)); await b.commit();
+        if(qs.size < 300) break;
+      }
+    }catch(err){ console.error('清理舊的修改紀錄失敗', err); }
+  }
+  let auditPersonalBase = null;
+  const auditPersonalSnap = () => kgsClone({ projects, todos, events: serializeEvents(events) });
+  function auditPersonalCheck(){
+    const cur = auditPersonalSnap();
+    if(auditPersonalBase){
+      auditDiffList(AUDIT_CAT.projects, auditPersonalBase.projects, cur.projects);
+      auditDiffList(AUDIT_CAT.todos, auditPersonalBase.todos, cur.todos);
+      auditDiffList(AUDIT_CAT.events, auditPersonalBase.events, cur.events);
+    }
+    auditPersonalBase = cur;
+  }
+  /* ---- 修改紀錄頁（設定 → 管理者） ---- */
+  let auditRows = [];
+  async function auditLoadView(){
+    const box = document.getElementById('auditBox'); if(!box) return;
+    box.style.display = kgsIsOwner() ? '' : 'none';
+    if(!kgsIsOwner()) return;
+    const el = document.getElementById('auditList');
+    el.innerHTML = '<div class="empty-state">載入中…</div>';
+    try{
+      const qs = await fbDb.collection('auditLog').orderBy('t', 'desc').limit(500).get();
+      auditRows = []; qs.forEach(d=>auditRows.push({ id:d.id, ...d.data() }));
+      auditRender();
+    }catch(err){ console.error(err); el.innerHTML = '<div class="empty-state">讀取失敗：請先到 Firebase 規則加入 auditLog 的設定</div>'; }
+  }
+  function auditRender(){
+    const el = document.getElementById('auditList'); if(!el) return;
+    const wSel = document.getElementById('auditWho'), cSel = document.getElementById('auditCat'), q = (document.getElementById('auditQ').value || '').trim().toLowerCase();
+    const whoVal = wSel.value, catVal = cSel.value;
+    const whos = Array.from(new Set(auditRows.map(r=>r.who || r.email || ''))).filter(Boolean), cats = Array.from(new Set(auditRows.map(r=>r.cat))).filter(Boolean);
+    wSel.innerHTML = '<option value="">全部帳號</option>' + whos.map(w=>`<option ${w===whoVal?'selected':''}>${kgsEsc(w)}</option>`).join('');
+    cSel.innerHTML = '<option value="">全部類別</option>' + cats.map(c=>`<option ${c===catVal?'selected':''}>${kgsEsc(c)}</option>`).join('');
+    const list = auditRows.filter(r=>(!whoVal || (r.who || r.email) === whoVal) && (!catVal || r.cat === catVal) && (!q || `${r.label} ${r.detail} ${r.act} ${r.cat}`.toLowerCase().includes(q)));
+    const cols = '130px 110px 110px minmax(0,1fr)';
+    const fmt = t => { const d = new Date(t); const z = n=>String(n).padStart(2,'0'); return `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+    el.innerHTML = list.length ? `<div class="kgs-pic"><div class="kgs-table-head" style="--cols:${cols}"><div>時間</div><div>帳號</div><div>類別</div><div>內容</div></div>${list.map(r=>`<div class="kgs-row" style="--cols:${cols}"><div class="kgs-c" data-label="時間">${fmt(r.t)}</div><div class="kgs-c" data-label="帳號" title="${kgsEsc(r.email || '')}">${kgsEsc(r.who || r.email || '')}</div><div class="kgs-c" data-label="類別">${kgsEsc(r.cat || '')}</div><div class="kgs-c" data-label="內容"><b>${kgsEsc(r.act || '')}</b> ${kgsEsc(r.label || '')}${r.detail ? `<div class="kgs-muted" style="font-size:12px;margin-top:2px;">${kgsEsc(r.detail)}</div>` : ''}</div></div>`).join('')}</div>` : '<div class="empty-state">目前沒有符合的紀錄</div>';
+  }
   async function kgsSaveShared(){
     if(!currentUser || !kgsLoadOk || !kgsCanWrite()) return; // 檢視者絕不寫入共用位置
     try{ await kgsSaveVendors(); }catch(err){
       console.error('廠商儲存失敗', err);
       kgsShowShareNotice('合作廠商資料沒有同步出去：請確認網路與 Firebase 規則');
     }
-    if(!kgsDirty()) return;
+    if(!kgsDirty()){ auditFlush(); return; }
     try{
       const ref = kgsSharedRef();
       const local = kgsSnapshotLocal();
@@ -1870,7 +1991,9 @@
         await ref.set({ ...result, kgMigrated:true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       }
       const changed = kgsJ(result) !== kgsJ(local);
+      try{ auditDiffShared(kgsBase, local); }catch(ae){ console.error('比對修改紀錄失敗', ae); }
       kgsApplyData(result); kgsBase = kgsClone(result);
+      auditFlush();
       if(changed) kgsRenderAll(true);
       if(kgsVendorsReady) kgsShowShareNotice('');
     }catch(err){
@@ -1918,7 +2041,9 @@
         await saveUserData();
       }
       currentRuleTemplateId = activityRules[0] ? activityRules[0].id : null;
+      try{ auditPersonalBase = auditPersonalSnap(); }catch(ae){}
       await kgsLoadShared();
+      auditPurge();
     }catch(err){
       console.error('雲端資料載入失敗', err);
       // 載入失敗時退回預設資料，至少工作台還能用
@@ -2134,7 +2259,7 @@
     if(typeof kgsIsOwner === 'function' && ((KGS_ADMIN_VIEWS.includes(viewName) && !kgsIsOwner()) || (KGS_PRODUCER_VIEWS.includes(viewName) && !kgsCanWrite()))) viewName = 'kgs-all';
     document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
     document.getElementById('view-' + viewName).classList.add('active');
-    if(viewName === 'settings') kgsApprovals = null;
+    if(viewName === 'settings'){ kgsApprovals = null; try{ auditLoadView(); }catch(e){} }
     if(viewName.indexOf('kgs-') === 0 || viewName.indexOf('pc-') === 0 || viewName === 'settings') kgsRenderAll(true);
     document.querySelectorAll('.nav-item').forEach(n=>{
       n.classList.toggle('active', n.dataset.view === (viewName === 'kgs-roster' ? 'kgs-all' : viewName));
@@ -4266,7 +4391,7 @@
     const accShort = v => { v = String(v || ''); return (isLegacyEmail(v) ? v.split('@')[0] : v) || '—'; };
     const myAcc = currentUser ? (currentUser.email || usernameFromUser(currentUser)) : '—';
     const rows = [`<div class="kgs-row" style="--cols:${cols}">
-        <div class="kgs-c kgs-name" style="font-weight:500;">${kgsEsc(me)} <span class="kgs-muted" style="font-weight:400;">（我）</span></div>
+        <div class="kgs-c kgs-name" style="font-weight:500;"><input class="kgs-name-in" data-kgs-myname value="${kgsEsc(me)}" placeholder="顯示名稱" title="點一下可編輯顯示名稱" style="width:${Math.max(3, Math.min(14, [...me].length * 1.1 + 1))}em;"> <span class="kgs-muted" style="font-weight:400;">（我）</span></div>
         <div class="kgs-c" data-label="帳號">${kgsEsc(accShort(myAcc))}</div>
         <div class="kgs-c" data-label="密碼">${currentUser && currentUser.email ? `<button class="icon-btn kgs-btn2" data-kgs-reset="${kgsEsc(currentUser.email)}">寄送重設信</button>` : '<span class="kgs-muted">—</span>'}</div>
         <div class="kgs-c" data-label="權限">${owner ? '管理員、製作人' : kgsMyRole()}</div>
@@ -4274,7 +4399,7 @@
     kgProducers.forEach(p=>{
       const meta = kgProducerMeta[p] || {};
       rows.push(`<div class="kgs-row" style="--cols:${cols}">
-        <div class="kgs-c kgs-name" style="font-weight:500;">${kgsEsc(p)}</div>
+        <div class="kgs-c kgs-name" style="font-weight:500;">${owner ? `<input class="kgs-name-in" data-kgs-name="${kgsEsc(p)}" value="${kgsEsc(p)}" placeholder="顯示名稱" title="點一下可編輯顯示名稱" style="width:${Math.max(3, Math.min(14, [...p].length * 1.1 + 1))}em;">` : kgsEsc(p)}</div>
         <div class="kgs-c" data-label="帳號"><input class="kgs-inp kgs-acc-in" data-kgs-email="${kgsEsc(p)}" data-full="${kgsEsc(meta.email || '')}" type="text" value="${kgsEsc(meta.email ? accShort(meta.email) : '')}" placeholder="帳號（選填）" title="點一下可編輯，會顯示完整 Email"></div>
         <div class="kgs-c" data-label="密碼">${meta.email ? `<button class="icon-btn kgs-btn2" data-kgs-reset="${kgsEsc(meta.email)}">寄送重設信</button>` : '<span class="kgs-muted">先填帳號</span>'}</div>
         <div class="kgs-c" data-label="權限">${owner ? `<select class="kgs-inp" data-kgs-role="${kgsEsc(p)}"><option value="製作人" ${kgsRoleOf(p)==='製作人'?'selected':''}>製作人</option><option value="檢視" ${kgsRoleOf(p)==='檢視'?'selected':''}>檢視</option></select>` : kgsRoleOf(p)}</div>
@@ -5231,6 +5356,7 @@
           scheduleCloudSave(); kgsRenderAll(true);
         }
       }
+      auditLog('帳號審核', status === 'approved' ? '核准' : '拒絕', apRow.username || apMail || uid, '');
       kgsAccStatus(status === 'approved' ? (added ? '已核准，並加進帳號名單（預設為檢視，可在上方改權限）' : '已核准，對方現在可以登入') : (removed ? '已改為拒絕，並從帳號名單移除，對方將無法登入' : '已改為拒絕，對方將無法登入'));
     }catch(err){ kgsAccStatus('更新失敗：' + ((err && err.message) || '請稍後再試')); }
     kgsLoadApprovals();
@@ -5261,12 +5387,37 @@
   });
   // 帳號欄平常只顯示 @ 前面的部分；點進去編輯時顯示完整 Email，離開後存檔
   kgsAccEl.addEventListener('focusin', e=>{ const t = e.target; if(t.dataset && t.dataset.kgsEmail !== undefined) t.value = t.dataset.full || ''; });
+  kgsAccEl.addEventListener('keydown', e=>{ const t = e.target; if(e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && t.dataset && (t.dataset.kgsName !== undefined || t.dataset.kgsMyname !== undefined)){ e.preventDefault(); t.blur(); } });
   kgsAccEl.addEventListener('focusout', e=>{
-    const t = e.target; if(!t.dataset || t.dataset.kgsEmail === undefined) return;
+    const t = e.target;
+    if(t.dataset && t.dataset.kgsMyname !== undefined){
+      const v = t.value.trim();
+      if(v && v !== getDisplayName()){ setDisplayName(v); refreshGreeting(); kgsAccStatus('已更新你的顯示名稱'); }
+      kgsRenderAccounts(); return;
+    }
+    if(t.dataset && t.dataset.kgsName !== undefined){
+      const old = t.dataset.kgsName, v = t.value.trim();
+      if(!v || v === old){ kgsRenderAccounts(); return; }
+      if(kgProducers.includes(v) || kgsAllProducers().includes(v)){ kgsAccStatus('已經有同名的製作人了，請換一個名稱'); kgsRenderAccounts(); return; }
+      // 改名：名單、帳號資料、已指派的演出、目前選取的人都一起改
+      kgProducers = kgProducers.map(n=>n === old ? v : n);
+      if(kgProducerMeta[old] !== undefined){ kgProducerMeta[v] = kgProducerMeta[old]; delete kgProducerMeta[old]; }
+      kgShows.forEach(sh=>{ if(sh.producer === old) sh.producer = v; });
+      if(kgsMe === old) kgsMe = v;
+      if(kgsFilter.producer === old) kgsFilter.producer = v;
+      scheduleCloudSave(); kgsRenderAll(true);
+      kgsAccStatus(`已改名為「${v}」，已指派的演出也一併更新`);
+      return;
+    }
+    if(!t.dataset || t.dataset.kgsEmail === undefined) return;
     const n = t.dataset.kgsEmail, v = t.value.trim();
     if(v !== (t.dataset.full || '')){ kgProducerMeta[n] = { ...(kgProducerMeta[n] || {}), email:v }; scheduleCloudSave(); }
     kgsRenderAccounts();
   });
+
+  ['auditWho','auditCat'].forEach(id=>document.getElementById(id).addEventListener('change', auditRender));
+  document.getElementById('auditQ').addEventListener('input', auditRender);
+  document.getElementById('auditRefresh').addEventListener('click', auditLoadView);
 
   // 一開始就把基本 UI 綁定好（這步不需要登入資料）
   initDashboard();
