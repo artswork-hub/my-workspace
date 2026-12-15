@@ -1566,6 +1566,16 @@
   // 沒有紀錄的舊帳號視為已通過；管理者（Mana）永遠通過
   let signupWork = null, authNotice = '', pendingForce = null;
   let loginInitiated = false; // 只有在這個頁面按下登入／建立帳號後，才接受登入狀態（不沿用舊的登入）
+  // 補登記：真實 Email 帳號若沒有審核紀錄（例如註冊當下寫入失敗），登入時自動補一筆「待審核」
+  async function kgsEnsurePending(user){
+    try{
+      const em = String(user.email || '').toLowerCase();
+      if(!em || isLegacyEmail(em) || KGS_ALWAYS_APPROVED.includes(em) || KGS_OWNER_EMAILS.includes(em)) return;
+      const ref = fbDb.collection('approvals').doc(user.uid);
+      const d = await ref.get();
+      if(!d.exists) await ref.set({ username:user.email, email:user.email, status:'pending', createdAt:Date.now() });
+    }catch(e){ console.error('補登記審核失敗', e); }
+  }
   async function kgsApprovalStatus(user){
     if(KGS_OWNER_EMAILS.includes(String(user.email || '').toLowerCase())) return 'approved';
     if(pendingForce && pendingForce === user.uid) return 'pending';
@@ -2064,6 +2074,7 @@
     }
     if(user){
       if(signupWork){ try{ await signupWork; }catch(e){} }
+      await kgsEnsurePending(user);
       if(!isLegacyEmail(user.email) && !user.emailVerified){
         try{ if(typeof user.sendEmailVerification === 'function') await user.sendEmailVerification(); }catch(ve){}
         if(!authNotice) authNotice = `這個 Email 還沒驗證：已（再）寄出驗證信到 ${user.email}，請點信中的連結後再登入。`;
