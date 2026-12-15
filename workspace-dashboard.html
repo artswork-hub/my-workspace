@@ -922,6 +922,19 @@
   }
   .kgs-field textarea{ line-height:1.6; resize:vertical; }
   .kgs-field input:focus, .kgs-field select:focus, .kgs-field textarea:focus{ border-color:var(--teal); }
+  /* 電腦版側邊選單：固定不捲動（縮小間距讓全部項目放進一個畫面；萬一畫面太矮，也不顯示捲軸） */
+  @media (min-width:881px){
+    .sidebar{ padding:16px 14px; gap:12px; overflow-y:auto; scrollbar-width:none; }
+    .sidebar::-webkit-scrollbar{ display:none; }
+    nav{ gap:0; }
+    .nav-item{ padding:6px 10px; font-size:13px; }
+    .nav-section-label{ padding:6px 10px 1px; }
+  }
+  @media (min-width:881px) and (max-height:820px){
+    .sidebar{ padding:12px 14px; gap:8px; }
+    .nav-item{ padding:4px 10px; font-size:12.5px; }
+    .nav-section-label{ padding:4px 10px 0; }
+  }
   .sidebar-toggle{ margin-left:auto; width:26px; height:26px; border-radius:7px; border:1px solid #3A4660; background:transparent; color:#B7C0CE; cursor:pointer; font-size:15px; line-height:1; flex-shrink:0; }
   .sidebar-toggle:hover{ background:var(--navy-2); color:#fff; }
   @media (min-width:881px){
