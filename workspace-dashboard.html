@@ -699,42 +699,9 @@
   .kg-metric-value.pos{ color: var(--teal); }
   .kg-metric-value.neg{ color: var(--seal); }
   .kg-metric-sub{ font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; }
-  .kg-event-row{
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 12px 4px; cursor: pointer;
-    border-bottom: 1px solid var(--line);
-  }
-  .kg-event-row:last-child{ border-bottom: none; }
-  .kg-event-row:hover{ background: var(--surface-2); }
-  .kg-status{ font-size: 11.5px; }
-  .kg-status.planned{ color: var(--gold); }
-  .kg-status.ongoing{ color: var(--teal); }
-  .kg-status.completed{ color: var(--ink-faint); }
-  .kg-event-grid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .kg-event-card{
-    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 16px 18px; cursor: pointer; transition: border-color .15s ease;
-  }
-  .kg-event-card:hover{ border-color: var(--seal); }
-  .kg-table-scroll{ overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .kg-table{ width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; }
-  .kg-table th{ padding: 6px 4px; font-weight: 400; color: var(--ink-soft); text-align: left; }
-  .kg-table th.r, .kg-table td.r{ text-align: right; }
-  .kg-table td{ padding: 8px 4px; border-top: 1px solid var(--line); color: var(--ink); }
-  .kg-table tr:first-child td{ border-top: none; }
-
-  /* 點名稱展開細項的清單（取代左右滑動的表格）：收支明細、月報表活動明細都用這個 */
+  /* 點名稱展開細項的清單（取代左右滑動的表格） */
   .kg-list-item{ border-top: 1px solid var(--line); }
   .kg-list-item:first-child{ border-top: none; }
-  .kg-list-row{ display: flex; align-items: center; gap: 10px; padding: 11px 2px; cursor: pointer; user-select: none; }
-  .kg-list-row-main{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .kg-list-row-title{ font-size: 13.5px; color: var(--ink); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .kg-list-row-sub{ font-size: 11.5px; color: var(--ink-soft); }
-  .kg-list-row-amount{ font-size: 13.5px; text-align: right; white-space: nowrap; flex-shrink: 0; }
-  .kg-list-chev{ color: var(--ink-faint); font-size: 11px; flex-shrink: 0; transition: transform .15s ease; }
-  .kg-list-row.open .kg-list-chev{ transform: rotate(90deg); }
-  .kg-list-detail{ padding: 0 2px 14px 2px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.8; }
-  .kg-list-detail-line{ display: flex; justify-content: space-between; gap: 10px; }
 
   .ai-preview-row{
     display: flex;
@@ -967,15 +934,15 @@
   .kgs-cc-foot{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:16px 0 22px; }
   .kgs-cc-hint{ font-size:12px; color:var(--ink-soft); }
   .kgs-cc-card{ text-align:left; } .kgs-cc-v{ font-size:22px; }
-  .kgs-cc-cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:18px 0 20px; }
+  .kgs-cc-cards{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:18px 0 20px; }
   .kgs-cc-card{ border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:var(--surface-2); }
   .kgs-cc-l{ font-size:11.5px; color:var(--ink-soft); margin-bottom:4px; }
   .kgs-cc-v{ font-size:15px; font-weight:600; }
   .kgs-cc-list{ border:1px solid var(--line); border-radius:12px; padding:14px 16px; min-height:100px; max-height:300px; overflow:auto; }
-  .kgs-cc-row{ display:grid; grid-template-columns:96px 1.3fr .9fr .9fr 1.1fr 100px 1.3fr 28px; gap:8px; align-items:center; padding:4px 0; }
+  .kgs-cc-row{ display:grid; grid-template-columns:104px 1.3fr 1fr 1.2fr 104px 1.5fr 28px; gap:12px; align-items:center; padding:4px 0; }
   .kgs-cc-row .kgs-inp{ min-width:0; width:100%; }
   .kgs-cc-hd{ font-size:12px; color:var(--ink-soft); padding:6px 0; border-bottom:1px solid var(--line); margin-bottom:4px; }
-  .kgs-cc-list{ overflow-x:auto; } .kgs-cc-list .kgs-cc-row{ min-width:780px; }
+  .kgs-cc-list{ overflow-x:auto; } .kgs-cc-list .kgs-cc-row{ min-width:640px; }
   .kgs-cc-paid{ font-size:12.5px; color:var(--ink-soft); display:flex; align-items:center; gap:4px; white-space:nowrap; }
   .kgs-cc-empty{ text-align:center; padding:30px 0; color:var(--ink-soft); font-size:14px; }
   @media (max-width:880px){ .kgs-cc-cards{ grid-template-columns:1fr 1fr; } }
@@ -1311,9 +1278,6 @@
           <div id="kgsFinList"></div>
         </div>
       </div>
-      <div id="kgOverview" style="display:none;"></div>
-      <div id="kgEvents" style="display:none;"></div>
-      <div id="kgReport" style="display:none;"></div>
     </div>
 
     <div class="view" id="view-kgs-roster">
@@ -1671,7 +1635,7 @@
         projects, todos,
         events: serializeEvents(events),
         activityRules,
-        kgTransactions, kgMigrated,
+        kgMigrated,
         selectedCalendarIds,
         googleWriteCalendarId,
         dailyQuotes,
@@ -1690,33 +1654,47 @@
      為了避免兩個人同時修改時互相蓋掉，存檔時會用「三方合併」：
      只把「我這次改動過的項目」套到雲端最新版上，而不是整份覆蓋。 */
   const kgsSharedRef = () => fbDb.collection('shared').doc('kaigang');
-  const KGS_LISTS = ['kgShows','kgRosterSeries','kgRosterSessions','kgTransactions','kgDeleteRequests','kgCalEvents','pcEpisodes','pcMeetings'];   // 以 id 辨識的清單
+  const KGS_LISTS = ['kgShows','kgRosterSeries','kgRosterSessions','kgDeleteRequests','kgCalEvents','pcEpisodes','pcMeetings'];   // 以 id 辨識的清單
   const KGS_MAPS = ['kgProducerMeta','kgVenueContacts'];                                             // 以名稱當 key 的對照表
-  const kgsGetVar = k => ({ pcEpisodes, pcMeetings, kgCalEvents, kgShows, kgProducers, kgProducerMeta, kgVenueContacts, kgVendors, kgRosterSeries, kgRosterSessions, kgTransactions, kgDeleteRequests })[k];
+  const kgsGetVar = k => ({ pcEpisodes, pcMeetings, kgCalEvents, kgShows, kgProducers, kgProducerMeta, kgVenueContacts, kgVendors, kgRosterSeries, kgRosterSessions, kgDeleteRequests })[k];
   function kgsSetVar(k, v){
     if(k === 'pcEpisodes') pcEpisodes = v; else if(k === 'pcMeetings') pcMeetings = v;
     else if(k === 'kgCalEvents') kgCalEvents = v;
     else if(k === 'kgShows') kgShows = v; else if(k === 'kgProducers') kgProducers = v; else if(k === 'kgProducerMeta') kgProducerMeta = v;
     else if(k === 'kgVenueContacts') kgVenueContacts = v; else if(k === 'kgVendors') kgVendors = v; else if(k === 'kgRosterSeries') kgRosterSeries = v;
-    else if(k === 'kgRosterSessions') kgRosterSessions = v; else if(k === 'kgTransactions') kgTransactions = v; else if(k === 'kgDeleteRequests') kgDeleteRequests = v;
+    else if(k === 'kgRosterSessions') kgRosterSessions = v; else if(k === 'kgDeleteRequests') kgDeleteRequests = v;
   }
   const kgsClone = v => JSON.parse(JSON.stringify(v));
-  const kgsJ = v => JSON.stringify(v == null ? null : v);
+  // 比對用：欄位順序不同但內容一樣，視為相同（雲端回傳的欄位順序會和本機不同）
+  const kgsSortKeys = v => Array.isArray(v) ? v.map(kgsSortKeys) : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k)=>{ o[k] = kgsSortKeys(v[k]); return o; }, {}) : v;
+  const kgsJ = v => JSON.stringify(v == null ? null : kgsSortKeys(v));
   const kgsSharedKeys = KGS_LISTS.concat(KGS_MAPS, ['kgProducers']);
   const kgsSnapshotLocal = () => { const o = {}; kgsSharedKeys.forEach(k=>{ o[k] = kgsClone(kgsGetVar(k) || (KGS_MAPS.includes(k) ? {} : [])); }); return o; };
+  const kgsPickShared = d => { const o = {}; kgsSharedKeys.forEach(k=>{ const v = (d && d[k]) || (KGS_MAPS.includes(k) ? {} : []); o[k] = kgsClone(KGS_LISTS.includes(k) ? kgsDedupe(v) : v); }); return o; };
   let kgsBase = null;      // 最後一次和雲端同步時的樣子
   // 三方合併：base（上次同步）、local（我現在的）、remote（雲端最新）
+  // 同一個 id 出現兩次（舊版合併錯誤造成）：內容一樣就留一筆，內容不同就給新的 id，兩筆都保留
+  function kgsDedupe(list){
+    const seen = new Map(), out = [];
+    (list || []).forEach(x=>{
+      if(!x || typeof x !== 'object' || x.id == null || !seen.has(x.id)){ if(x && typeof x === 'object' && x.id != null) seen.set(x.id, x); out.push(x); return; }
+      if(kgsJ(seen.get(x.id)) === kgsJ(x)) return;
+      let n = 2; while(seen.has(x.id + '_' + n)) n++;
+      const y = { ...x, id: x.id + '_' + n }; seen.set(y.id, y); out.push(y);
+    });
+    return out;
+  }
   function kgsMergeList(base, local, remote, idOf){
     const bm = new Map((base || []).map(x=>[idOf(x), x])), lm = new Map((local || []).map(x=>[idOf(x), x]));
-    let out = (remote || []).slice();
+    const out = kgsDedupe(remote), added = [];
     const pos = new Map(out.map((x,i)=>[idOf(x), i]));
     lm.forEach((item, id)=>{
       if(!bm.has(id) || kgsJ(bm.get(id)) !== kgsJ(item)){            // 我新增或修改的
-        if(pos.has(id)) out[pos.get(id)] = item; else { out.unshift(item); }
+        if(pos.has(id)) out[pos.get(id)] = item; else added.push(item);   // 新增的最後才一起放到最前面，否則位置會錯開、蓋到別筆資料
       }
     });
     const del = new Set(); bm.forEach((_, id)=>{ if(!lm.has(id)) del.add(id); });   // 我刪除的
-    return out.filter(x=>!del.has(idOf(x)));
+    return added.concat(out).filter(x=>!del.has(idOf(x)));
   }
   function kgsMergeMap(base, local, remote){
     const out = { ...(remote || {}) }; base = base || {}; local = local || {};
@@ -1734,7 +1712,7 @@
   // 套用資料時盡量沿用原本的物件（同 id 就原地更新），避免畫面上開著的編輯視窗拿到舊物件而存不進去
   function kgsApplyData(d){
     kgsSharedKeys.forEach(k=>{
-      const nv = d[k] || (KGS_MAPS.includes(k) ? {} : []);
+      const nv = KGS_LISTS.includes(k) ? kgsDedupe(d[k]) : (d[k] || (KGS_MAPS.includes(k) ? {} : []));
       if(KGS_LISTS.includes(k)){
         const old = new Map((kgsGetVar(k) || []).map(x=>[x.id, x]));
         kgsSetVar(k, nv.map(item=>{
@@ -1760,7 +1738,7 @@
     const local = kgsSnapshotLocal();
     const merged = kgsMergeAll(kgsBase, local, remote);
     const changed = kgsJ(merged) !== kgsJ(local);
-    kgsApplyData(merged); kgsBase = kgsClone(remote);
+    kgsApplyData(merged); kgsBase = kgsPickShared(remote);
     if(changed) kgsRenderAll(true);
   }
   /* ---- 合作廠商：每家廠商是 shared/kaigang/vendors 底下的獨立文件 ----
@@ -1833,6 +1811,11 @@
       for(const id of Object.keys(kgsVendorBase)){ if(!seen.has(id)){ let oldV; try{ oldV = JSON.parse(kgsVendorBase[id]); }catch(pe){} await col.doc(id).delete(); delete kgsVendorBase[id]; try{ auditDiffItem(AUDIT_CAT.kgVendors, oldV, undefined, id); }catch(ae){} } }
     }
   }
+  // 舊版「收支明細」的紀錄已停用：雲端文件裡如果還有這個欄位就刪掉
+  async function kgsDropOldTx(ref, d){
+    if(!d || !('kgTransactions' in d)) return;
+    try{ await ref.update({ kgTransactions: firebase.firestore.FieldValue.delete() }); }catch(e){ console.error('刪除舊收支紀錄失敗', e); }
+  }
   async function kgsLoadShared(){
     if(kgsSharedUnsub){ try{ kgsSharedUnsub(); }catch(e){} kgsSharedUnsub = null; }
     kgsLoadOk = false; kgsBase = null; kgsVendorsReady = false;
@@ -1843,6 +1826,7 @@
         const d = snap.data();
         kgsApplyData(d); kgsBase = kgsClone(kgsSnapshotLocal());
         await kgsLoadVendorsSafe(d);
+        if(kgsIsOwner()) await kgsDropOldTx(ref, d);
       }else if(kgsIsOwner()){
         // 第一次：管理員把自己原本的藝業合作資料發布成共用資料
         await ref.set({ ...kgsSnapshotLocal(), kgMigrated:true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
@@ -1866,7 +1850,7 @@
 
   /* ================= 修改紀錄：誰、什麼時候、改了什麼（auditLog 集合；只有管理者看得到，保留 3 個月） ================= */
   const AUDIT_KEEP_DAYS = 90;
-  const AUDIT_CAT = { kgShows:'演出', kgRosterSeries:'班表系列', kgRosterSessions:'班表場次', kgTransactions:'收支明細', kgDeleteRequests:'刪除申請', kgCalEvents:'活動日曆', pcEpisodes:'Podcast 集數', pcMeetings:'Podcast 會議', kgVendors:'合作廠商', kgProducers:'帳號名單', kgProducerMeta:'帳號設定', kgVenueContacts:'場地聯絡簿', projects:'個人專案', todos:'個人待辦', events:'個人行事曆', approvals:'帳號審核' };
+  const AUDIT_CAT = { kgShows:'演出', kgRosterSeries:'班表系列', kgRosterSessions:'班表場次', kgDeleteRequests:'刪除申請', kgCalEvents:'活動日曆', pcEpisodes:'Podcast 集數', pcMeetings:'Podcast 會議', kgVendors:'合作廠商', kgProducers:'帳號名單', kgProducerMeta:'帳號設定', kgVenueContacts:'場地聯絡簿', projects:'個人專案', todos:'個人待辦', events:'個人行事曆', approvals:'帳號審核' };
   const AUDIT_SKIP = new Set(['id','createdAt','updatedAt','_id']);
   const AUDIT_NAMEKEYS = ['name','title','topic','theme','label','episode','ep','company','vendor','venue','desc','note'];
   const AUDIT_FIELD = { name:'名稱', title:'名稱', label:'名稱', status:'狀態', type:'類型', date:'日期', dt:'日期時間', time:'時間', producer:'製作人', venue:'場地', county:'縣市', price:'票價', seats:'座位數', ticketStatus:'售票狀態', ticketCount:'線上購票', onsite:'現場購票', performers:'演出者', cast:'演員', note:'備註', contact:'聯絡窗口', how:'聯絡方式', owner:'負責人', host:'主持人', guest:'嘉賓', ep:'集數', recDate:'錄音日期', script:'腳本連結', publishUrl:'上架連結', place:'地點', agenda:'討論事項', minutes:'會議紀錄', content:'內容', topic:'主題', role:'權限', email:'帳號', archived:'封存', pct:'進度', done:'完成', amount:'金額', category:'類別', settle:'結算狀態', schedule:'頻率' };
@@ -1966,7 +1950,15 @@
     const fmt = t => { const d = new Date(t); const z = n=>String(n).padStart(2,'0'); return `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
     el.innerHTML = list.length ? `<div class="kgs-pic"><div class="kgs-table-head" style="--cols:${cols}"><div>時間</div><div>帳號</div><div>類別</div><div>內容</div></div>${list.map(r=>`<div class="kgs-row" style="--cols:${cols}"><div class="kgs-c" data-label="時間">${fmt(r.t)}</div><div class="kgs-c" data-label="帳號" title="${kgsEsc(r.email || '')}">${kgsEsc(r.who || r.email || '')}</div><div class="kgs-c" data-label="類別">${kgsEsc(r.cat || '')}</div><div class="kgs-c" data-label="內容"><b>${kgsEsc(r.act || '')}</b> ${kgsEsc(r.label || '')}${r.detail ? `<div class="kgs-muted" style="font-size:12px;margin-top:2px;">${kgsEsc(r.detail)}</div>` : ''}</div></div>`).join('')}</div>` : '<div class="empty-state">目前沒有符合的紀錄</div>';
   }
+  // 一次只跑一個存檔；存檔途中又有新的修改，等這次存完再存一次
+  let kgsSaving = false, kgsSaveAgain = false;
   async function kgsSaveShared(){
+    if(kgsSaving){ kgsSaveAgain = true; return; }
+    kgsSaving = true;
+    try{ await kgsSaveSharedNow(); }
+    finally{ kgsSaving = false; if(kgsSaveAgain){ kgsSaveAgain = false; scheduleCloudSave(); } }
+  }
+  async function kgsSaveSharedNow(){
     if(!currentUser || !kgsLoadOk || !kgsCanWrite()) return; // 檢視者絕不寫入共用位置
     try{ await kgsSaveVendors(); }catch(err){
       console.error('廠商儲存失敗', err);
@@ -1975,9 +1967,9 @@
     if(!kgsDirty()){ auditFlush(); return; }
     try{
       const ref = kgsSharedRef();
-      const local = kgsSnapshotLocal();
+      const local = kgsSnapshotLocal(), base = kgsBase;
       let result;
-      const doMerge = remoteData => kgsMergeAll(kgsBase, local, remoteData);
+      const doMerge = remoteData => kgsMergeAll(base, local, remoteData);
       if(typeof fbDb.runTransaction === 'function'){
         result = await fbDb.runTransaction(async tx=>{
           const s = await tx.get(ref);
@@ -1990,9 +1982,13 @@
         result = doMerge(s.exists ? s.data() : null);
         await ref.set({ ...result, kgMigrated:true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       }
-      const changed = kgsJ(result) !== kgsJ(local);
-      try{ auditDiffShared(kgsBase, local); }catch(ae){ console.error('比對修改紀錄失敗', ae); }
-      kgsApplyData(result); kgsBase = kgsClone(result);
+      try{ auditDiffShared(base, local); }catch(ae){ console.error('比對修改紀錄失敗', ae); }
+      // 存檔途中使用者可能又改了東西：把那些修改疊回來，不能被剛存好的舊版蓋掉
+      const now = kgsSnapshotLocal();
+      const next = kgsMergeAll(local, now, result);
+      const changed = kgsJ(next) !== kgsJ(now);
+      kgsApplyData(next); kgsBase = kgsPickShared(result);
+      if(kgsDirty()) kgsSaveAgain = true;
       auditFlush();
       if(changed) kgsRenderAll(true);
       if(kgsVendorsReady) kgsShowShareNotice('');
@@ -2019,15 +2015,15 @@
         todos = (d.todos && d.todos.length) ? d.todos : defaultTodos();
         events = (d.events && d.events.length) ? deserializeEvents(d.events) : defaultEvents();
         activityRules = (d.activityRules && d.activityRules.length) ? d.activityRules : defaultActivityRules();
-        kgTransactions = d.kgTransactions || [];
         kgMigrated = !!d.kgMigrated;
         selectedCalendarIds = d.selectedCalendarIds || null;
         googleWriteCalendarId = d.googleWriteCalendarId || null;
         dailyQuotes = (d.dailyQuotes && d.dailyQuotes.length) ? d.dailyQuotes : defaultDailyQuotes();
         kgShows = d.kgShows || []; kgProducers = d.kgProducers || []; kgProducerMeta = d.kgProducerMeta || {}; kgVenueContacts = d.kgVenueContacts || {}; kgVendors = [];
         kgRosterSeries = d.kgRosterSeries || []; kgRosterSessions = d.kgRosterSessions || [];
-        // 舊的「財務管理」活動資料第一次載入時自動轉成演出（只做一次），並把舊版手動輸入的票房轉成收支明細
+        // 舊的「財務管理」活動資料第一次載入時自動轉成演出（只做一次）
         if(kgPostLoad(d.kgEvents || [])) await saveUserData();
+        await kgsDropOldTx(fbDb.collection('users').doc(uid), d);
       }else{
         // 第一次登入的新帳號：套用預設示範資料，並立刻存一份到雲端
         displayNameValue = '';
@@ -2035,7 +2031,7 @@
         todos = defaultTodos();
         events = defaultEvents();
         activityRules = defaultActivityRules();
-        kgTransactions = []; kgDeleteRequests = []; kgMigrated = true;
+        kgDeleteRequests = []; kgMigrated = true;
         dailyQuotes = defaultDailyQuotes();
         kgShows = []; kgProducers = []; kgProducerMeta = {}; kgVenueContacts = {}; kgVendors = []; kgRosterSeries = []; kgRosterSessions = [];
         await saveUserData();
@@ -2052,7 +2048,7 @@
       todos = defaultTodos();
       events = defaultEvents();
       activityRules = defaultActivityRules();
-      kgTransactions = []; kgDeleteRequests = [];
+      kgDeleteRequests = [];
       dailyQuotes = defaultDailyQuotes();
       currentRuleTemplateId = activityRules[0].id;
     }
@@ -2231,7 +2227,6 @@
       renderRuleTemplateSelect();
       renderRuleItems();
       renderAllEvents();
-      kgRenderOverview();
       kgsRenderAll(true);
       renderQuoteSettings();
       refreshGreeting();
@@ -3132,646 +3127,14 @@
     }
   });
 
-  /* ================= 藝業合作・活動財務模組 =================
+  /* ================= 藝業合作・共用資料 =================
      資料存放在 Firebase 雲端（跟其他工作台資料一起存），
      登入後任何裝置都能同步使用。
   ==================================================== */
-  // 活動＝演出：狀態直接用「所有演出」的整體狀態
-  const KG_STATUS_OPTIONS = ['洽談中','籌辦中','已上架','待結帳','已結案'];
-  const KG_STATUS_LABEL = { '洽談中':'洽談中', '籌辦中':'籌辦中', '已上架':'已上架', '待結帳':'待結帳', '已結案':'已結案', '':'—' };
-  const KG_SETTLED_STATUS = ['待結帳','已結案']; // 金額只計入這兩種狀態的演出
-  const KG_EXPENSE_CATEGORIES = ['場地租借', '器材設備', '視覺設計', '演員費', '交通住宿'];
-  const KG_INCOME_CATEGORIES = ['週邊銷售', '售票收入', '其他'];
-
-  function kgStatusOptionsHtml(current){
-    return KG_STATUS_OPTIONS.map(s => `<option value="${s}" ${s===current?'selected':''}>${KG_STATUS_LABEL[s]}</option>`).join('');
-  }
-
-  // 呼叫這個函式取代原本的 localStorage 寫入，資料改成排程存到 Firebase
-  function kgSave(){ scheduleCloudSave(); }
-
-  let kgEvents = []; // 由 kgShows 即時換算出來的清單（id 與演出相同），不另外存檔
-  let kgDetailBackTab = 'settle';
-  function kgSyncEvents(){
-    kgEvents = kgsLive().map(sh=>({ id: sh.id, name: sh.name, date: sh.date ? String(sh.date).slice(0,10) : '', status: sh.status || '', note: '' }));
-  }
-  let kgTransactions = [];
   let pcEpisodes = [];  // 有聊直說 Podcast 集數
   let pcMeetings = [];  // 有聊直說 Podcast 會議紀錄
   let kgCalEvents = []; // 藝業合作共用行事曆：{id, date:'YYYY-MM-DD', time, title, note}
   let kgDeleteRequests = []; // 製作人送出的「刪除廠商」申請，等管理員審核：{id, type:'vendor', vendorId, vendorName, by, at, status}
-  let kgSelectedEventId = null;
-  let editingTxId = null;
-  let expandedTxIds = {}; // 收支明細：點名稱展開/收合下方細項用
-  let expandedReportEventIds = {}; // 月報表：點活動名稱展開/收合下方細項用
-  let kgCurrentTab = 'settle';
-
-  function kgFmt(n){ return 'NT$ ' + Math.round(Number(n)||0).toLocaleString('zh-TW'); }
-
-  function kgEventStats(ev){
-    const tx = kgTransactions.filter(t=>t.eventId === ev.id);
-    const actualIncome = tx.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount),0);
-    const actualExpense = tx.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount),0);
-    return { actualIncome, actualExpense, actualNet: actualIncome-actualExpense };
-  }
-
-  function kgSumTotals(evList){
-    return evList.reduce((acc, ev)=>{
-      const s = kgEventStats(ev);
-      acc.actualExpense += s.actualExpense;
-      acc.actualIncome += s.actualIncome;
-      return acc;
-    }, { actualExpense:0, actualIncome:0 });
-  }
-
-  function kgMetricCard(label, value, tone, sub){
-    const cls = tone === 'pos' ? 'pos' : (tone === 'neg' ? 'neg' : '');
-    return `
-      <div class="kg-metric-card">
-        <div class="kg-metric-label">${label}</div>
-        <div class="kg-metric-value ${cls}">${value}</div>
-        ${sub ? `<div class="kg-metric-sub">${sub}</div>` : ''}
-      </div>`;
-  }
-
-  function kgSwitchTab(tab){
-    kgCurrentTab = tab;
-    document.querySelectorAll('.kg-tab[data-kg-tab]').forEach(b=>b.classList.toggle('active', b.dataset.kgTab === (tab === 'detail' ? kgDetailBackTab : tab)));
-    document.getElementById('kgsFinPane').style.display = tab === 'settle' ? 'block' : 'none';
-    document.getElementById('kgOverview').style.display = tab === 'overview' ? 'block' : 'none';
-    document.getElementById('kgEvents').style.display = tab === 'detail' ? 'block' : 'none';
-    document.getElementById('kgReport').style.display = tab === 'report' ? 'block' : 'none';
-    if(tab === 'settle') kgsRenderFinance();
-    if(tab === 'overview') kgRenderOverview();
-    if(tab === 'detail') kgRenderEvents();
-    if(tab === 'report') kgRenderReport();
-  }
-  function kgOpenDetail(id, backTab){
-    kgSelectedEventId = id;
-    kgDetailBackTab = backTab || 'settle';
-    kgSwitchTab('detail');
-  }
-  document.querySelectorAll('.kg-tab[data-kg-tab]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ kgSelectedEventId = null; kgSwitchTab(btn.dataset.kgTab); });
-  });
-
-  let kgOverviewStatusFilter = 'all';
-  let kgOverviewMonthFilter = '';
-
-  function kgRenderOverview(){
-    kgSyncEvents();
-    const el = document.getElementById('kgOverview');
-    const filtered = kgEvents.filter(ev => {
-      if(kgOverviewStatusFilter !== 'all' && ev.status !== kgOverviewStatusFilter) return false;
-      if(kgOverviewMonthFilter && ev.date.slice(0,7) !== kgOverviewMonthFilter) return false;
-      return true;
-    });
-    // 總覽金額只計入「已結束／已結案」的活動：籌備中／進行中的活動款項還沒確定，
-    // 算進總額會不準，所以金額卡片固定只統計已結束＋已結案（不受上面狀態篩選鈕影響，只受月份篩選影響）
-    const settledEvents = kgEvents.filter(ev => {
-      if(!KG_SETTLED_STATUS.includes(ev.status)) return false;
-      if(kgOverviewMonthFilter && ev.date.slice(0,7) !== kgOverviewMonthFilter) return false;
-      return true;
-    });
-    const totals = kgSumTotals(settledEvents);
-    const netActual = totals.actualIncome - totals.actualExpense;
-    let html = `
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="kg-tab kg-tab-sm ${kgOverviewStatusFilter==='all'?'active':''}" data-kg-status-filter="all">全部狀態</button>
-          ${KG_STATUS_OPTIONS.map(s=>`<button class="kg-tab kg-tab-sm ${s===kgOverviewStatusFilter?'active':''}" data-kg-status-filter="${s}">${KG_STATUS_LABEL[s]}</button>`).join('')}
-        </div>
-        <input type="month" id="kgOverviewMonthSel" value="${kgOverviewMonthFilter}" style="font-family:'Noto Sans TC',sans-serif;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface);color:var(--ink);">
-        ${kgOverviewMonthFilter ? `<button class="icon-btn" id="kgOverviewMonthClear" style="width:auto;padding:0 10px;font-size:11.5px;">清除月份</button>` : ''}
-      </div>
-      <div class="kg-metrics">
-        ${kgMetricCard('演出數量', filtered.length)}
-        ${kgMetricCard('總支出', kgFmt(totals.actualExpense))}
-        ${kgMetricCard('總收入', kgFmt(totals.actualIncome))}
-        ${kgMetricCard('淨損益', (netActual>=0?'+':'')+kgFmt(netActual), netActual>=0?'pos':'neg')}
-      </div>
-      <div style="font-size:11.5px;color:var(--ink-faint);margin:-8px 0 14px;">※ 金額僅計入「待結帳／已結案」的演出，洽談中／籌辦中／已上架的款項尚未確定，不列入統計</div>`;
-    if(filtered.length === 0){
-      html += `<div class="card"><div class="empty-state">${kgEvents.length===0 ? '還沒有任何演出，先到「所有演出」新增一場吧。' : '這個篩選條件下沒有演出。'}</div></div>`;
-    }else{
-      html += '<div class="card">' + filtered.slice().sort((a,b)=> a.date < b.date ? 1 : -1).map(ev=>{
-        const s = kgEventStats(ev);
-        return `
-          <div class="kg-event-row" data-kg-open="${ev.id}">
-            <div style="min-width:160px;">
-              <div style="font-size:14.5px;color:var(--ink);">${ev.name}</div>
-              <div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">
-                📅 ${ev.date} <span class="kg-status ${ev.status}">・${KG_STATUS_LABEL[ev.status] || '—'}</span>
-              </div>
-            </div>
-            <div style="text-align:right;font-size:13px;">
-              <div style="color:var(--ink-soft);">支出 ${kgFmt(s.actualExpense)}・收入 ${kgFmt(s.actualIncome)}</div>
-              <div style="color:${s.actualNet>=0?'var(--teal)':'var(--seal)'};margin-top:2px;">淨損益 ${(s.actualNet>=0?'+':'')+kgFmt(s.actualNet)}</div>
-            </div>
-          </div>`;
-      }).join('') + '</div>';
-    }
-    el.innerHTML = html;
-    el.querySelectorAll('[data-kg-open]').forEach(row=>{
-      row.addEventListener('click', ()=>{
-        kgOpenDetail(row.dataset.kgOpen, 'overview');
-      });
-    });
-    el.querySelectorAll('[data-kg-status-filter]').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        kgOverviewStatusFilter = btn.dataset.kgStatusFilter;
-        kgRenderOverview();
-      });
-    });
-    document.getElementById('kgOverviewMonthSel').addEventListener('change', e=>{
-      kgOverviewMonthFilter = e.target.value;
-      kgRenderOverview();
-    });
-    const clearBtn = document.getElementById('kgOverviewMonthClear');
-    if(clearBtn) clearBtn.addEventListener('click', ()=>{
-      kgOverviewMonthFilter = '';
-      kgRenderOverview();
-    });
-  }
-
-  function kgRenderEvents(){
-    kgSyncEvents();
-    const el = document.getElementById('kgEvents');
-    const selected = kgEvents.find(e=>e.id === kgSelectedEventId);
-    if(selected) kgRenderEventDetail(el, selected);
-    else kgSwitchTab(kgDetailBackTab === 'detail' ? 'settle' : kgDetailBackTab);
-  }
-
-  function kgCategoryOptionsFor(type){
-    return type === 'income' ? KG_INCOME_CATEGORIES : KG_EXPENSE_CATEGORIES;
-  }
-
-  function kgRenderEventDetail(el, event){
-    const s = kgEventStats(event);
-    el.innerHTML = `
-      <button class="icon-btn" id="kgBackBtn" style="width:auto;padding:6px 12px;margin-bottom:14px;">← 返回票房結算</button>
-      <div style="margin-bottom:16px;">
-        <div style="font-family:'Noto Serif TC',serif;font-size:20px;color:var(--ink);">${event.name}</div>
-        <div style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;display:flex;align-items:center;gap:6px;">
-          📅 ${event.date}
-          <select id="kgDetailStatusSelect" class="kg-status ${event.status}" style="font-family:'Noto Sans TC',sans-serif;border:1px solid var(--line);border-radius:6px;padding:2px 4px;background:var(--surface);cursor:pointer;">
-            ${kgStatusOptionsHtml(event.status)}
-          </select>
-        </div>
-      </div>
-      <div class="kg-metrics">
-        ${kgMetricCard('支出', kgFmt(s.actualExpense))}
-        ${kgMetricCard('收入', kgFmt(s.actualIncome))}
-        ${kgMetricCard('淨損益', (s.actualNet>=0?'+':'')+kgFmt(s.actualNet), s.actualNet>=0?'pos':'neg')}
-      </div>
-      <div class="add-form">
-        <select class="f-tag" id="kgTxType">
-          <option value="expense">支出</option>
-          <option value="income">收入</option>
-        </select>
-        <select class="f-tag" id="kgTxCategory"></select>
-        <input class="f-name" id="kgTxContent" type="text" placeholder="內容（選填）">
-        <input class="f-num" id="kgTxAmount" type="number" placeholder="金額">
-        <input class="f-name" id="kgTxNote" type="text" placeholder="備註（選填）">
-        <button class="add-form-btn" id="kgTxAddBtn">新增收支</button>
-      </div>
-      <div class="card">
-        <div style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;">實際收支明細</div>
-        <div id="kgTxTableWrap"></div>
-      </div>`;
-
-    el.querySelector('#kgDetailStatusSelect').addEventListener('change', e=>{
-      event.status = e.target.value;
-      const sh = kgShows.find(x=>x.id === event.id);
-      if(sh) sh.status = e.target.value;
-      kgSave();
-      e.target.className = `kg-status ${event.status}`;
-    });
-
-    // 類別下拉選單依照「支出／收入」動態切換選項
-    const typeSel = document.getElementById('kgTxType');
-    const categorySel = document.getElementById('kgTxCategory');
-    function refreshCategoryOptions(){
-      categorySel.innerHTML = kgCategoryOptionsFor(typeSel.value).map(c=>`<option value="${c}">${c}</option>`).join('');
-    }
-    typeSel.addEventListener('change', refreshCategoryOptions);
-    refreshCategoryOptions();
-
-    const tableWrap = el.querySelector('#kgTxTableWrap');
-    function myTxLive(){ return kgTransactions.filter(t=>t.eventId === event.id); }
-    function renderTxTable(){
-      if(myTxLive().length === 0){
-        tableWrap.innerHTML = '<div class="empty-state">尚無收支紀錄</div>';
-        return;
-      }
-      // 點類別名稱展開/收合下方細項（內容、備註、操作），不用左右滑動的表格
-      tableWrap.innerHTML = myTxLive().map(t => {
-        const isEditing = editingTxId === t.id;
-        const isOpen = isEditing || !!expandedTxIds[t.id];
-        const color = t.type==='income' ? 'var(--teal)' : 'var(--seal)';
-        if(isEditing){
-          const opts = kgCategoryOptionsFor(t.type);
-          return `
-          <div class="kg-list-item" data-kg-tx-item="${t.id}">
-            <div class="kg-list-row open">
-              <div class="kg-list-row-main" style="gap:8px;">
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <select data-tx-edit-type="${t.id}" style="font-family:'Noto Sans TC',sans-serif;font-size:12px;border:1px solid var(--gold);border-radius:6px;padding:4px 6px;background:var(--surface);color:var(--ink);">
-                    <option value="expense" ${t.type==='expense'?'selected':''}>支出</option>
-                    <option value="income" ${t.type==='income'?'selected':''}>收入</option>
-                  </select>
-                  <select data-tx-edit-category="${t.id}" style="font-family:'Noto Sans TC',sans-serif;font-size:12px;border:1px solid var(--gold);border-radius:6px;padding:4px 6px;background:var(--surface);color:var(--ink);flex:1;min-width:100px;">
-                    ${opts.map(c=>`<option value="${c}" ${c===t.category?'selected':''}>${c}</option>`).join('')}
-                  </select>
-                </div>
-                <input type="text" data-tx-edit-content="${t.id}" placeholder="內容" value="${(t.content||'').replace(/"/g,'&quot;')}" style="width:100%;box-sizing:border-box;font-size:12.5px;border:1px solid var(--gold);border-radius:6px;padding:6px 8px;background:var(--surface);color:var(--ink);">
-                <input type="text" data-tx-edit-note="${t.id}" placeholder="備註" value="${(t.note||'').replace(/"/g,'&quot;')}" style="width:100%;box-sizing:border-box;font-size:12.5px;border:1px solid var(--gold);border-radius:6px;padding:6px 8px;background:var(--surface);color:var(--ink);">
-                <input type="number" data-tx-edit-amount="${t.id}" placeholder="金額" value="${t.amount}" style="width:100%;box-sizing:border-box;font-size:12.5px;border:1px solid var(--gold);border-radius:6px;padding:6px 8px;background:var(--surface);color:var(--ink);">
-              </div>
-            </div>
-            <div class="kg-list-detail">
-              <div class="item-actions" style="justify-content:flex-end;">
-                <button class="icon-btn" data-save-tx="${t.id}" title="儲存">✓</button>
-                <button class="icon-btn" data-cancel-tx="${t.id}" title="取消">✕</button>
-              </div>
-            </div>
-          </div>`;
-        }
-        return `
-        <div class="kg-list-item" data-kg-tx-item="${t.id}" style="${t.locked ? 'opacity:.85;' : ''}">
-          <div class="kg-list-row ${isOpen ? 'open' : ''}" data-kg-tx-toggle="${t.id}">
-            <div class="kg-list-row-main">
-              <div class="kg-list-row-title">
-                ${t.category}
-                <span style="font-size:11px;color:${color};">・${t.type==='income'?'收入':'支出'}</span>
-                ${t.locked ? '<span style="font-size:10px;color:var(--gold);border:1px solid var(--gold);border-radius:8px;padding:1px 6px;">🔒 已請款</span>' : ''}
-              </div>
-              ${t.content ? `<div class="kg-list-row-sub">${t.content}</div>` : ''}
-            </div>
-            <div class="kg-list-row-amount" style="color:${color};">${t.type==='income'?'+':'-'}${kgFmt(t.amount)}</div>
-            <div class="kg-list-chev">▸</div>
-          </div>
-          ${isOpen ? `
-          <div class="kg-list-detail">
-            <div class="kg-list-detail-line"><span>內容</span><span>${t.content || '—'}</span></div>
-            <div class="kg-list-detail-line"><span>備註</span><span>${t.note || '—'}</span></div>
-            <div class="item-actions" style="justify-content:flex-end;margin-top:8px;">
-              ${t.locked
-                ? `<button class="icon-btn" data-kg-unlock-tx="${t.id}" title="解鎖">🔓</button>`
-                : `<button class="icon-btn" data-kg-lock-tx="${t.id}" title="鎖定（已請款）">🔒</button>
-                   <button class="icon-btn" data-kg-edit-tx="${t.id}" title="編輯">✎</button>
-                   <button class="icon-btn danger" data-kg-del-tx="${t.id}" title="刪除">✕</button>`
-              }
-            </div>
-          </div>` : ''}
-        </div>`;
-      }).join('');
-      tableWrap.querySelectorAll('[data-kg-tx-toggle]').forEach(row=>{
-        row.addEventListener('click', ()=>{
-          const id = row.dataset.kgTxToggle;
-          expandedTxIds[id] = !expandedTxIds[id];
-          renderTxTable();
-        });
-      });
-      tableWrap.querySelectorAll('[data-kg-lock-tx]').forEach(btn=>{
-        btn.addEventListener('click', (e)=>{
-          e.stopPropagation();
-          const t = kgTransactions.find(x=>x.id === btn.dataset.kgLockTx);
-          if(!t) return;
-          if(!confirm('鎖定後這筆紀錄會無法編輯或刪除，代表已經請款完成，確定要鎖定嗎？')) return;
-          t.locked = true;
-          kgSave();
-          renderTxTable();
-        });
-      });
-      tableWrap.querySelectorAll('[data-kg-unlock-tx]').forEach(btn=>{
-        btn.addEventListener('click', (e)=>{
-          e.stopPropagation();
-          const t = kgTransactions.find(x=>x.id === btn.dataset.kgUnlockTx);
-          if(!t) return;
-          if(!confirm('確定要解鎖這筆已請款的紀錄嗎？解鎖後就能再次編輯或刪除。')) return;
-          t.locked = false;
-          kgSave();
-          renderTxTable();
-        });
-      });
-      tableWrap.querySelectorAll('[data-kg-edit-tx]').forEach(btn=>{
-        btn.addEventListener('click', (e)=>{
-          e.stopPropagation();
-          const t = kgTransactions.find(x=>x.id === btn.dataset.kgEditTx);
-          if(!t || t.locked) return;
-          editingTxId = t.id;
-          renderTxTable();
-          // 類別選項要跟著「類型」下拉一起連動
-          const typeSelEdit = tableWrap.querySelector(`[data-tx-edit-type="${t.id}"]`);
-          const catSelEdit = tableWrap.querySelector(`[data-tx-edit-category="${t.id}"]`);
-          if(typeSelEdit && catSelEdit){
-            typeSelEdit.addEventListener('change', ()=>{
-              catSelEdit.innerHTML = kgCategoryOptionsFor(typeSelEdit.value).map(c=>`<option value="${c}">${c}</option>`).join('');
-            });
-          }
-        });
-      });
-      function commitTxEdit(id){
-        const t = kgTransactions.find(x=>x.id === id);
-        if(!t) return;
-        const typeInput = tableWrap.querySelector(`[data-tx-edit-type="${id}"]`);
-        const catInput = tableWrap.querySelector(`[data-tx-edit-category="${id}"]`);
-        const contentInput = tableWrap.querySelector(`[data-tx-edit-content="${id}"]`);
-        const noteInput = tableWrap.querySelector(`[data-tx-edit-note="${id}"]`);
-        const amountInput = tableWrap.querySelector(`[data-tx-edit-amount="${id}"]`);
-        if(typeInput) t.type = typeInput.value;
-        if(catInput) t.category = catInput.value;
-        if(contentInput) t.content = contentInput.value.trim();
-        if(noteInput) t.note = noteInput.value.trim();
-        if(amountInput){
-          const n = Number(amountInput.value);
-          if(!isNaN(n) && n > 0) t.amount = n;
-        }
-        editingTxId = null;
-        kgSave();
-        renderTxTable();
-        kgRenderEventDetail(el, event);
-      }
-      tableWrap.querySelectorAll('[data-save-tx]').forEach(btn=>{
-        btn.addEventListener('click', (e)=>{ e.stopPropagation(); commitTxEdit(btn.dataset.saveTx); });
-      });
-      tableWrap.querySelectorAll('[data-cancel-tx]').forEach(btn=>{
-        btn.addEventListener('click', (e)=>{ e.stopPropagation(); editingTxId = null; renderTxTable(); });
-      });
-      tableWrap.querySelectorAll('[data-kg-del-tx]').forEach(btn=>{
-        btn.addEventListener('click', (e)=>{
-          e.stopPropagation();
-          const t = kgTransactions.find(x=>x.id === btn.dataset.kgDelTx);
-          if(!t || t.locked) return;
-          if(!confirm('確定要刪除這筆收支紀錄嗎？')) return;
-          kgTransactions = kgTransactions.filter(x=>x.id !== btn.dataset.kgDelTx);
-          delete expandedTxIds[btn.dataset.kgDelTx];
-          kgSave();
-          renderTxTable();
-          kgRenderEventDetail(el, event); // 重新整理上方金額統計
-        });
-      });
-    }
-    renderTxTable();
-
-    el.querySelector('#kgBackBtn').addEventListener('click', ()=>{
-      kgSelectedEventId = null;
-      kgSwitchTab(kgDetailBackTab);
-    });
-    el.querySelector('#kgTxAddBtn').addEventListener('click', ()=>{
-      const category = categorySel.value;
-      const amount = Number(document.getElementById('kgTxAmount').value);
-      if(!category || !amount || amount <= 0) return;
-      kgTransactions.push({
-        id: newId('kgt'), eventId: event.id,
-        type: typeSel.value,
-        category,
-        content: document.getElementById('kgTxContent').value.trim(),
-        amount,
-        note: document.getElementById('kgTxNote').value.trim(),
-        locked: false,
-      });
-      kgSave();
-      kgRenderEventDetail(el, event);
-    });
-  }
-
-  function kgBuildReportSheetData(monthEvents){
-    // 建立二維陣列（aoa）與合併儲存格清單，模擬：
-    // 日期 | 活動 |        支出（類別/內容/說明/金額）        |        收入（類別/內容/說明/金額）        | 淨損益
-    const aoa = [];
-    const merges = [];
-    const rowTypes = []; // 對應每一列的樣式類型：header / detail / summary / blank / grandtotal
-
-    // 表頭（兩列：第一列是大分類，第二列是支出/收入底下的四個子欄位）
-    aoa.push(['日期', '活動', '支出', '', '', '', '收入', '', '', '', '淨損益']); rowTypes.push('header');
-    aoa.push(['', '', '類別', '內容', '說明', '金額', '類別', '內容', '說明', '金額', '']); rowTypes.push('header');
-    merges.push({ s:{r:0,c:0}, e:{r:1,c:0} }); // 日期
-    merges.push({ s:{r:0,c:1}, e:{r:1,c:1} }); // 活動
-    merges.push({ s:{r:0,c:2}, e:{r:0,c:5} }); // 支出（跨 4 欄）
-    merges.push({ s:{r:0,c:6}, e:{r:0,c:9} }); // 收入（跨 4 欄）
-    merges.push({ s:{r:0,c:10}, e:{r:1,c:10} }); // 淨損益
-
-    monthEvents.forEach(ev => {
-      const tx = kgTransactions.filter(t=>t.eventId === ev.id);
-      const expenses = tx.filter(t=>t.type==='expense');
-      const incomes = tx.filter(t=>t.type==='income');
-      const s = kgEventStats(ev);
-      const detailRows = Math.max(expenses.length, incomes.length, 1);
-      const startRow = aoa.length; // 這場活動區塊的第一列（小計列）
-
-      // 小計列放在最上面：日期／活動／淨損益也放在這一列（合併儲存格的值要放在最上面那格）
-      aoa.push([
-        ev.date, ev.name,
-        `支出小計 ${kgFmt(s.actualExpense)}`, '', '', '',
-        `收入小計 ${kgFmt(s.actualIncome)}`, '', '', '',
-        s.actualNet,
-      ]);
-      rowTypes.push('summary');
-      merges.push({ s:{r:startRow,c:2}, e:{r:startRow,c:5} });
-      merges.push({ s:{r:startRow,c:6}, e:{r:startRow,c:9} });
-
-      const detailStartRow = aoa.length;
-      for(let i=0; i<detailRows; i++){
-        const exp = expenses[i];
-        const inc = incomes[i];
-        // 相同類別只在該區塊第一列顯示文字，其餘留空，稍後會把這幾列的儲存格真正合併起來
-        const expCatShown = exp ? (i>0 && expenses[i-1].category===exp.category ? '' : exp.category) : '';
-        const incCatShown = inc ? (i>0 && incomes[i-1].category===inc.category ? '' : inc.category) : '';
-        aoa.push([
-          '', '',
-          expCatShown, exp ? (exp.content||'') : '', exp ? (exp.note||'') : '', exp ? exp.amount : '',
-          incCatShown, inc ? (inc.content||'') : '', inc ? (inc.note||'') : '', inc ? inc.amount : '',
-          '',
-        ]);
-        rowTypes.push('detail');
-      }
-
-      // 把「連續相同類別」的儲存格合併起來（支出類別欄=c2，收入類別欄=c6）
-      function mergeConsecutiveCategory(list, col){
-        let runStart = 0;
-        for(let i=1; i<=list.length; i++){
-          const sameAsPrev = i < list.length && list[i] && list[runStart] && list[i].category === list[runStart].category;
-          if(!sameAsPrev){
-            if(i - runStart > 1){
-              merges.push({ s:{ r: detailStartRow+runStart, c: col }, e:{ r: detailStartRow+i-1, c: col } });
-            }
-            runStart = i;
-          }
-        }
-      }
-      mergeConsecutiveCategory(expenses.slice(0, detailRows), 2);
-      mergeConsecutiveCategory(incomes.slice(0, detailRows), 6);
-
-      const endRow = aoa.length - 1; // 這場活動區塊的最後一列（最後一筆明細）
-      if(endRow > startRow){
-        merges.push({ s:{r:startRow,c:0}, e:{r:endRow,c:0} }); // 日期（涵蓋小計列＋全部明細列）
-        merges.push({ s:{r:startRow,c:1}, e:{r:endRow,c:1} }); // 活動
-        merges.push({ s:{r:startRow,c:10}, e:{r:endRow,c:10} }); // 淨損益
-      }
-
-      aoa.push(['', '', '', '', '', '', '', '', '', '', '']); // 空白列分隔活動
-      rowTypes.push('blank');
-    });
-
-    const totals = kgSumTotals(monthEvents);
-    const netActual = totals.actualIncome - totals.actualExpense;
-    const grandRow = aoa.length;
-    aoa.push(['總計', '', `支出總計 ${kgFmt(totals.actualExpense)}`, '', '', '', `收入總計 ${kgFmt(totals.actualIncome)}`, '', '', '', kgFmt(netActual)]);
-    rowTypes.push('grandtotal');
-    merges.push({ s:{r:grandRow,c:2}, e:{r:grandRow,c:5} });
-    merges.push({ s:{r:grandRow,c:6}, e:{r:grandRow,c:9} });
-
-    return { aoa, merges, rowTypes };
-  }
-
-  // 顏色比照參考照片：表頭深藍底白字、小計/總計淺藍底、金額橘字、淨損益黑色粗體
-  const KG_XLSX_COLOR = {
-    headerFill: '1F3864',
-    headerFont: 'FFFFFF',
-    summaryFill: 'D9E2F3',
-    amountFont: 'E36C0A',
-    borderThin: { style: 'thin', color: { rgb: 'BFBFBF' } },
-  };
-
-  function kgExportCsv(monthEvents, currentMonth){
-    const { aoa, merges, rowTypes } = kgBuildReportSheetData(monthEvents);
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!merges'] = merges;
-    ws['!cols'] = [
-      { wch: 12 }, { wch: 20 },
-      { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 10 },
-      { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 10 },
-      { wch: 10 },
-    ];
-
-    const border = { top: KG_XLSX_COLOR.borderThin, bottom: KG_XLSX_COLOR.borderThin, left: KG_XLSX_COLOR.borderThin, right: KG_XLSX_COLOR.borderThin };
-    const centerAlign = { horizontal: 'center', vertical: 'center', wrapText: true };
-
-    for(let r=0; r<aoa.length; r++){
-      const type = rowTypes[r];
-      for(let c=0; c<aoa[r].length; c++){
-        const addr = XLSX.utils.encode_cell({ r, c });
-        if(!ws[addr]) ws[addr] = { t: 's', v: '' }; // 合併範圍內的空白格也要補上樣式，畫面才會一致
-        const cell = ws[addr];
-        let s = { border, alignment: centerAlign };
-        const isMergedInfoCol = c === 0 || c === 1 || c === 10; // 日期／活動／淨損益：這幾欄合併橫跨小計列＋明細列
-
-        if(type === 'header'){
-          s.fill = { patternType: 'solid', fgColor: { rgb: KG_XLSX_COLOR.headerFill }, bgColor: { rgb: KG_XLSX_COLOR.headerFill } };
-          s.font = { color: { rgb: KG_XLSX_COLOR.headerFont }, bold: true, sz: 11 };
-        }else if(type === 'grandtotal'){
-          // 最下面的總計列：整列淺藍底
-          s.fill = { patternType: 'solid', fgColor: { rgb: KG_XLSX_COLOR.summaryFill }, bgColor: { rgb: KG_XLSX_COLOR.summaryFill } };
-          s.font = { bold: true, sz: c===10 ? 12 : 11 };
-        }else if(type === 'summary' && !isMergedInfoCol){
-          // 每場活動的支出/收入小計列，只有支出、收入那兩個區塊上色，日期/活動/淨損益欄留白（因為它們合併橫跨到下面的明細列）
-          s.fill = { patternType: 'solid', fgColor: { rgb: KG_XLSX_COLOR.summaryFill }, bgColor: { rgb: KG_XLSX_COLOR.summaryFill } };
-          s.font = { bold: true, sz: 11 };
-        }else{
-          // 明細列，以及小計列裡的日期/活動/淨損益欄：白底
-          s.fill = { patternType: 'solid', fgColor: { rgb: 'FFFFFF' }, bgColor: { rgb: 'FFFFFF' } };
-          const isAmountCol = c === 5 || c === 9; // 支出金額 / 收入金額
-          const isNetCol = c === 10; // 淨損益
-          if(isAmountCol && type === 'detail' && cell.v !== ''){
-            s.font = { color: { rgb: KG_XLSX_COLOR.amountFont }, bold: true, sz: 11 };
-          }else if(isNetCol && cell.v !== ''){
-            s.font = { color: { rgb: '000000' }, bold: true, sz: 12 };
-          }else{
-            s.font = { color: { rgb: '000000' }, sz: 11 };
-          }
-        }
-        if(type === 'blank'){
-          // 空白分隔列：不畫框線，保持乾淨
-          s = {};
-        }
-        cell.s = s;
-      }
-    }
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, '月報表');
-    XLSX.writeFile(wb, `藝業合作月報表_${currentMonth}.xlsx`);
-  }
-
-  function kgRenderReport(){
-    kgSyncEvents();
-    const el = document.getElementById('kgReport');
-    const now = new Date();
-    const defaultMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-    const currentMonth = el.dataset.month || defaultMonth;
-    const monthEvents = kgEvents.filter(ev => ev.date.slice(0,7) === currentMonth);
-    const totals = kgSumTotals(monthEvents);
-    const netActual = totals.actualIncome - totals.actualExpense;
-
-    el.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
-        <div style="font-size:13px;color:var(--ink-soft);">選擇月份</div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <input type="month" id="kgReportMonth" value="${currentMonth}" style="font-family:'Noto Sans TC',sans-serif;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface);color:var(--ink);">
-          <button class="add-form-btn" id="kgExportBtn" ${monthEvents.length===0 ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''}>⬇ 匯出報表</button>
-        </div>
-      </div>
-      <div class="kg-metrics">
-        ${kgMetricCard('本月演出數', monthEvents.length)}
-        ${kgMetricCard('本月支出', kgFmt(totals.actualExpense))}
-        ${kgMetricCard('本月收入', kgFmt(totals.actualIncome))}
-        ${kgMetricCard('本月淨損益', (netActual>=0?'+':'')+kgFmt(netActual), netActual>=0?'pos':'neg')}
-      </div>
-      ${monthEvents.length === 0
-        ? '<div class="card"><div class="empty-state">此月份沒有演出紀錄</div></div>'
-        : `<div class="card">${monthEvents.map(ev=>{
-            const s = kgEventStats(ev);
-            const isOpen = !!expandedReportEventIds[ev.id];
-            const tx = kgTransactions.filter(t=>t.eventId === ev.id);
-            const expenses = tx.filter(t=>t.type==='expense');
-            const incomes = tx.filter(t=>t.type==='income');
-            return `
-            <div class="kg-list-item" data-kg-report-item="${ev.id}">
-              <div class="kg-list-row ${isOpen ? 'open' : ''}" data-kg-report-toggle="${ev.id}">
-                <div class="kg-list-row-main">
-                  <div class="kg-list-row-title">
-                    ${ev.name}
-                    <span class="kg-status ${ev.status}" style="font-size:11px;">${KG_STATUS_LABEL[ev.status] || '—'}</span>
-                  </div>
-                  <div class="kg-list-row-sub">支出 ${kgFmt(s.actualExpense)}・收入 ${kgFmt(s.actualIncome)}</div>
-                </div>
-                <div class="kg-list-row-amount" style="color:${s.actualNet>=0?'var(--teal)':'var(--seal)'};">${(s.actualNet>=0?'+':'')+kgFmt(s.actualNet)}</div>
-                <div class="kg-list-chev">▸</div>
-              </div>
-              ${isOpen ? `
-              <div class="kg-list-detail">
-                <div style="font-weight:600;color:var(--seal);margin-top:2px;">支出（${kgFmt(s.actualExpense)}）</div>
-                ${expenses.length === 0 ? '<div class="kg-list-detail-line"><span>—</span></div>' : expenses.map(t=>`
-                  <div class="kg-list-detail-line"><span>${t.category}${t.content ? '・'+t.content : ''}</span><span>-${kgFmt(t.amount)}</span></div>
-                `).join('')}
-                <div style="font-weight:600;color:var(--teal);margin-top:10px;">收入（${kgFmt(s.actualIncome)}）</div>
-                ${incomes.length === 0 ? '<div class="kg-list-detail-line"><span>—</span></div>' : incomes.map(t=>`
-                  <div class="kg-list-detail-line"><span>${t.category}${t.content ? '・'+t.content : ''}</span><span>+${kgFmt(t.amount)}</span></div>
-                `).join('')}
-              </div>` : ''}
-            </div>`;
-          }).join('')}</div>`}`;
-
-    el.querySelectorAll('[data-kg-report-toggle]').forEach(row=>{
-      row.addEventListener('click', ()=>{
-        const id = row.dataset.kgReportToggle;
-        expandedReportEventIds[id] = !expandedReportEventIds[id];
-        kgRenderReport();
-      });
-    });
-
-    el.querySelector('#kgReportMonth').addEventListener('change', (e)=>{
-      el.dataset.month = e.target.value;
-      kgRenderReport();
-    });
-    const exportBtn = el.querySelector('#kgExportBtn');
-    if(exportBtn && !exportBtn.disabled){
-      exportBtn.addEventListener('click', ()=> kgExportCsv(monthEvents, currentMonth));
-    }
-  }
-
   /* ================= 初始化 ================= */
   function greetingWord(h){
     if (h < 5) return "夜深了";
@@ -4005,27 +3368,17 @@
     if(!kgMigrated){
       const SEED = { kge1:'夏日市集音樂會', kge2:'品牌新品發表會' }; // 舊版的示範資料，不轉成真的演出
       const MAP = { planned:'籌辦中', ongoing:'已上架', ended:'待結帳', completed:'已結案' };
-      const skipped = new Set();
       legacyEvents.forEach(ev=>{
-        if(SEED[ev.id] === ev.name){ skipped.add(ev.id); return; }
+        if(SEED[ev.id] === ev.name) return;
         if(kgShows.some(x=>x.id === ev.id)) return;
         kgShows.push({ id: ev.id, name: ev.name, producer:'', type:'', status: MAP[ev.status] || '洽談中', date: ev.date || '', county:'', venue:'', archived:false });
       });
-      kgTransactions = kgTransactions.filter(t=>!skipped.has(t.eventId));
       kgMigrated = true; changed = true;
     }
     // 「已上架」的演出日期已過（以台北時區今天為準）→ 自動改成「待結帳」
     const todayTpe = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Taipei' }).format(new Date());
     kgShows.forEach(sh=>{
       if(!sh.archived && sh.status === '已上架' && sh.date && String(sh.date).slice(0,10) < todayTpe){ sh.status = '待結帳'; changed = true; }
-    });
-    // 舊版票房結算頁手動輸入的票房，改成一筆「售票收入」收支明細，避免兩邊各記一份
-    kgShows.forEach(sh=>{
-      const r = sh.box && Number(sh.box.revenue) > 0 ? Number(sh.box.revenue) : 0;
-      if(r){
-        kgTransactions.push({ id:newId('kgt'), eventId: sh.id, type:'income', category:'售票收入', content:'票房', amount:r, note:'', locked:false });
-        sh.box.revenue = 0; changed = true;
-      }
     });
     return changed;
   }
@@ -4068,7 +3421,7 @@
       }else if(f.type === 'textarea'){
         input = `<textarea rows="${f.rows || 3}" data-kgs-f="${f.key}">${kgsEsc(val)}</textarea>`;
       }else{
-        input = `<input type="${f.type || 'text'}" data-kgs-f="${f.key}" value="${kgsEsc(val)}" ${f.list ? `list="kgsDl-${f.key}"` : ''} placeholder="${kgsEsc(f.placeholder || '')}">`
+        input = `<input type="${f.type || 'text'}" data-kgs-f="${f.key}" value="${kgsEsc(val)}" autocomplete="off" ${f.list ? `list="kgsDl-${f.key}"` : ''} placeholder="${kgsEsc(f.placeholder || '')}">`
           + (f.list ? `<datalist id="kgsDl-${f.key}">${f.list.map(x=>`<option value="${kgsEsc(x)}">`).join('')}</datalist>` : '');
       }
       return `<div class="kgs-field${f.full ? ' full' : ''}"><label>${kgsEsc(f.label)}${f.required ? ' *' : ''}</label>${input}</div>`;
@@ -4088,7 +3441,14 @@
       const out = {};
       box.querySelectorAll('[data-kgs-f]').forEach(el=>{ out[el.dataset.kgsF] = el.value.trim(); });
       box.querySelectorAll('[data-kgs-chk]').forEach(el=>{ out[el.dataset.kgsChk] = el.checked; });
-      for(const f of fields){ if(f.required && !out[f.key]){ const el = box.querySelector(`[data-kgs-f="${f.key}"]`); if(el) el.focus(); return; } }
+      // 沒填完就停在表單並提示，不會關閉或存檔
+      const warn = (el, msg)=>{ el.setCustomValidity(msg); el.reportValidity(); el.addEventListener('input', ()=>el.setCustomValidity(''), { once:true }); };
+      for(const f of fields){
+        const el = box.querySelector(`[data-kgs-f="${f.key}"]`); if(!el) continue;
+        el.setCustomValidity('');
+        if(el.validity.badInput){ warn(el, `「${f.label}」還沒填完整，請填完或清空`); return; }
+        if(f.required && !out[f.key]){ warn(el, `請填寫「${f.label}」`); return; }
+      }
       submitted = true;
       kgsCloseForm();
       onSave(out);
@@ -4125,15 +3485,16 @@
   }
   function kgsOpenShowForm(id, presetDate){
     const sh = id ? kgShows.find(x=>x.id === id) : null;
-    const vals = sh ? { ...sh, ticketStatus: kgsTicketFix(sh.ticketStatus), type: kgsTypeFix(sh.type) } : { status:'洽談中', type:'即興劇', producer: kgsMe || '' };
+    const vals = sh ? { ...sh, ticketStatus: kgsTicketFix(sh.ticketStatus), type: kgsTypeFix(sh.type) } : { status:'洽談中' }; // 新增時沒填的欄位一律留空，不自動帶入
+    if(/^\d{4}-\d{2}-\d{2}$/.test(vals.date || '')) vals.date += 'T19:00'; // 舊資料只有日期沒有時間，補上預設時間，避免存檔時日期被清空
     if(!sh && presetDate) vals.date = presetDate + 'T19:00';
     // 現場購票存在結算資料裡
     vals.onsite = sh && sh.box ? kgsNum(sh.box.onsite) : 0;
     kgsOpenForm(sh ? `✏️ 編輯：${sh.name}` : '➕ 新增演出', [
       { sec:'📌 演出資訊', key:'name', label:'演出名稱', required:true },
       { sec:'📌 演出資訊', key:'producer', label:'製作人', type:'select', options: kgsProducerOptions(vals.producer) },
-      { sec:'📌 演出資訊', key:'type', label:'演出類型', type:'select', options: KGS_TYPES.concat(vals.type && !KGS_TYPES.includes(vals.type) ? [vals.type] : []) },
-      { sec:'📌 演出資訊', key:'venue', label:'場地', list: kgsVenueOptions(vals.venue).filter(Boolean), placeholder:'例：小島國際單口喜劇俱樂部' },
+      { sec:'📌 演出資訊', key:'type', label:'演出類型', type:'select', options: [''].concat(KGS_TYPES, vals.type && !KGS_TYPES.includes(vals.type) ? [vals.type] : []) },
+      { sec:'📌 演出資訊', key:'venue', label:'場地', type:'select', options: kgsVenueOptions(vals.venue) },
       { sec:'📌 演出資訊', key:'county', label:'縣市', type:'select', options:[''].concat(KGS_COUNTIES) },
       { sec:'📌 演出資訊', key:'date', label:'演出日期、時間', type:'datetime-local' },
       { sec:'📌 演出資訊', key:'status', label:'整體狀態', type:'select', options: KGS_ACTIVE_STATUS.map(s=>s.v) },
@@ -4193,7 +3554,7 @@
       <div class="kgs-c kgs-more">
         <button class="icon-btn" data-kgs-more="s:${sh.id}" title="更多">···</button>
         ${menuOpen ? `<div class="kgs-menu">
-          ${`<button data-kgs-act="edit" data-id="${sh.id}">編輯</button><button data-kgs-act="copy" data-id="${sh.id}">複製</button><button data-kgs-act="cost" data-id="${sh.id}">成本試算</button><button data-kgs-act="quote" data-id="${sh.id}">下載報價單</button><button data-kgs-act="report" data-id="${sh.id}">演出結算報告</button>${archiveMode ? `<button data-kgs-act="restore" data-id="${sh.id}">還原</button>` : `<button data-kgs-act="archive" data-id="${sh.id}">封存</button>`}`}
+          ${`<button data-kgs-act="edit" data-id="${sh.id}">編輯</button><button data-kgs-act="copy" data-id="${sh.id}">複製</button><button data-kgs-act="cost" data-id="${sh.id}">收支明細</button><button data-kgs-act="quote" data-id="${sh.id}">下載報價單</button><button data-kgs-act="report" data-id="${sh.id}">演出結算報告</button>${archiveMode ? `<button data-kgs-act="restore" data-id="${sh.id}">還原</button>` : `<button data-kgs-act="archive" data-id="${sh.id}">封存</button>`}`}
           <button class="danger" data-kgs-act="delete" data-id="${sh.id}">刪除</button>
         </div>` : ''}
       </div>
@@ -4241,13 +3602,11 @@
         if(act === 'quote' && sh){ kgsDownloadQuote(sh); kgsRenderAll(false); return; }
         if(act === 'report' && sh){ kgsDownloadReport(sh); kgsRenderAll(false); return; }
         if(act === 'copy' && sh){
-          // 複製整場演出資料；線上購票、售票狀態、結算狀態重置；收支明細不複製
+          // 只複製演出基本資料；收支明細、購票張數與金額、售票狀態、結算狀態都從空白開始，整體狀態回到「洽談中」
           const idx = kgShows.indexOf(sh);
-          const nb = sh.box ? JSON.parse(JSON.stringify(sh.box)) : null;
-          if(nb){ nb.settle = '未結算'; nb.onsite = 0; nb.revenue = 0; }
-          const copy = { ...JSON.parse(JSON.stringify(sh)), id:newId('s'), name: sh.name + '（複製）', archived:false, ticketCount:'', ticketStatus:'' };
-          delete copy.prevStatus;
-          if(nb) copy.box = nb; else delete copy.box;
+          const copy = { ...JSON.parse(JSON.stringify(sh)), id:newId('s'), name: sh.name + '（複製）', archived:false, status:'洽談中', ticketCount:'', onlineAmt:'', ticketStatus:'',
+            box:{ onsite:0, onsiteAmt:0, revenue:0, cost:{}, costItems:[], settle:'未結算' } };
+          delete copy.prevStatus; delete copy.statusBeforeClose;
           kgShows.splice(idx, 0, copy);
           scheduleCloudSave(); kgsRenderAll(true);
           kgsOpenShowForm(copy.id);
@@ -4540,23 +3899,22 @@
     const STS = ['未付款','部分付款','已付款'];
     const stOf = i => i.status || (i.paid ? '已付款' : '未付款');
     const sums = ()=>{
-      const budget = items.reduce((a,i)=>a + kgsNum(i.amount), 0), actual = items.reduce((a,i)=>a + kgsNum(i.actual), 0) || kgsTxSum(sh, 'expense');
-      const unpaid = items.reduce((a,i)=>{ const st = stOf(i); return a + (st === '已付款' ? 0 : st === '部分付款' ? Math.max(0, kgsNum(i.amount) - kgsNum(i.actual)) : kgsNum(i.amount)); }, 0);
-      return { budget, actual, diff:budget - actual, unpaid };
+      const actual = items.reduce((a,i)=>a + kgsNum(i.actual), 0);
+      const unpaid = items.reduce((a,i)=>a + (stOf(i) === '已付款' ? 0 : kgsNum(i.actual)), 0); // 還沒標「已付款」的實際支出
+      return { actual, unpaid };
     };
     const refreshCards = ()=>{
       const t = sums();
       const set = (k, v)=>{ const el = box.querySelector(`[data-cc="${k}"]`); if(el) el.textContent = kgsMoney(v); };
-      set('預算總額', t.budget); set('實際支出', t.actual); set('預算差額', t.diff); set('待付款', t.unpaid);
+      set('實際支出', t.actual); set('待付款', t.unpaid);
     };
     const draw = ()=>{
       const t = sums();
-      box.innerHTML = `<div class="kgs-cc-head"><div><h3>💰 成本試算：${kgsEsc(sh.name)}</h3><div class="kgs-cc-sub">預算、實際支出與付款進度</div></div><button class="kgs-mx" id="kgsCcX" title="關閉" aria-label="關閉" style="border:none;background:transparent;font-size:22px;line-height:1;color:var(--ink-soft);cursor:pointer;">×</button></div>
-        <div class="kgs-cc-cards">${card('預算總額', kgsMoney(t.budget)) + card('實際支出', kgsMoney(t.actual), 'var(--seal)') + card('預算差額', kgsMoney(t.diff)) + card('待付款', kgsMoney(t.unpaid), '#D14B5A')}</div>
-        <div class="kgs-cc-list">${items.length ? `<div class="kgs-cc-row kgs-cc-hd"><div>類別</div><div>項目</div><div>預算</div><div>實際支出</div><div>收款人 / 廠商</div><div>付款狀態</div><div>備註</div><div></div></div>` + items.map((it,idx)=>`<div class="kgs-cc-row" data-idx="${idx}">
+      box.innerHTML = `<div class="kgs-cc-head"><div><h3>💰 收支明細：${kgsEsc(sh.name)}</h3><div class="kgs-cc-sub">實際支出與付款進度</div></div><button class="kgs-mx" id="kgsCcX" title="關閉" aria-label="關閉" style="border:none;background:transparent;font-size:22px;line-height:1;color:var(--ink-soft);cursor:pointer;">×</button></div>
+        <div class="kgs-cc-cards">${card('實際支出', kgsMoney(t.actual), 'var(--seal)') + card('待付款', kgsMoney(t.unpaid), '#D14B5A')}</div>
+        <div class="kgs-cc-list">${items.length ? `<div class="kgs-cc-row kgs-cc-hd"><div>類別</div><div>項目</div><div>實際支出</div><div>收款人 / 廠商</div><div>付款狀態</div><div>備註</div><div></div></div>` + items.map((it,idx)=>`<div class="kgs-cc-row" data-idx="${idx}">
           <select class="kgs-inp" data-ci="cat">${(it.cat && !CATS.includes(it.cat) ? CATS.concat([it.cat]) : CATS).map(c=>`<option ${c === (it.cat || '雜項') ? 'selected' : ''}>${kgsEsc(c)}</option>`).join('')}</select>
           <input class="kgs-inp" data-ci="name" value="${kgsEsc(it.name || '')}" placeholder="例：場租">
-          <input class="kgs-inp" data-ci="amount" type="number" min="0" value="${kgsNum(it.amount) || ''}" placeholder="0">
           <input class="kgs-inp" data-ci="actual" type="number" min="0" value="${kgsNum(it.actual) || ''}" placeholder="0">
           <input class="kgs-inp" data-ci="payee" value="${kgsEsc(it.payee || '')}" placeholder="姓名或廠商">
           <select class="kgs-inp" data-ci="status">${STS.map(x=>`<option ${x === stOf(it) ? 'selected' : ''}>${x}</option>`).join('')}</select>
@@ -4564,7 +3922,7 @@
           <button class="icon-btn" data-ci-del="${idx}" title="刪除這筆">✕</button>
         </div>`).join('') : '<div class="kgs-cc-empty">尚無成本明細，請新增第一筆。</div>'}</div>
         <div class="kgs-cc-foot"><button class="icon-btn kgs-btn2" id="kgsCcAdd">＋ 新增成本</button><span class="kgs-cc-hint">「實際支出」總額會自動帶入票房結算與演出結算報告。</span></div>
-        <div class="kgs-modal-actions"><button class="icon-btn kgs-btn2" id="kgsCcCancel">取消</button><button class="add-form-btn" id="kgsCcSave">儲存成本試算</button></div>`;
+        <div class="kgs-modal-actions"><button class="icon-btn kgs-btn2" id="kgsCcCancel">取消</button><button class="add-form-btn" id="kgsCcSave">儲存收支明細</button></div>`;
       box.querySelectorAll('.kgs-cc-row').forEach(row=>{
         const it = items[+row.dataset.idx];
         row.querySelectorAll('[data-ci]').forEach(inp=> inp.addEventListener('input', ()=>{
@@ -4612,12 +3970,12 @@
   }
   // 報價單頁：另開一個可列印／另存 PDF 的頁面（彈出視窗被擋時改下載 Excel）
   function kgsDownloadQuote(sh){
-    const items = kgsCostItems(sh), total = kgsEstimate(sh);
+    const items = kgsCostItems(sh), total = kgsActualExpense(sh); // 報價單金額＝收支明細的實際支出
     const t = new Date();
     const no = `KK-${t.getFullYear()}${String(t.getMonth()+1).padStart(2,'0')}-${String(sh.id).replace(/[^a-zA-Z0-9]/g,'').slice(-4).toUpperCase().padStart(4,'0')}`;
     const amt = v => kgsNum(v) > 0 ? kgsMoney(v) : '—';
     const info = (l, v)=>`<tr><th>${l}</th><td>${v}</td></tr>`;
-    const rows = items.length ? items.map(i=>`<tr><td>${kgsEsc(i.name || '（未命名）')}</td><td class="a">${amt(i.amount)}</td></tr>`).join('') : `<tr><td>${kgsEsc(sh.type || '演出')}</td><td class="a">—</td></tr>`;
+    const rows = items.length ? items.map(i=>`<tr><td>${kgsEsc(i.name || '（未命名）')}</td><td class="a">${amt(i.actual)}</td></tr>`).join('') : `<tr><td>${kgsEsc(sh.type || '演出')}</td><td class="a">—</td></tr>`;
     const css = `body{font-family:'Noto Sans TC',sans-serif;margin:0;padding:40px 60px;color:#222;max-width:1100px}.top{display:flex;justify-content:space-between;border-bottom:2px solid #F2784B;padding-bottom:18px;margin-bottom:30px}.brand{font-size:30px;font-weight:700;color:#F2784B}.sub{font-size:13px;color:#666;margin-top:6px;letter-spacing:.05em}.rt{text-align:right}.h{font-size:24px;font-weight:700;letter-spacing:.15em}.rt .sub{margin-top:8px}h4{margin:26px 0 8px;font-size:13px;color:#F2784B}table{width:100%;border-collapse:collapse}th,td{padding:14px 18px;text-align:left;font-size:15px;border-bottom:1px solid #eee}.i th{background:#FFF1EA;width:28%;font-weight:400;font-size:13px;color:#555}.m thead th{background:#FFF1EA;font-size:13px;font-weight:400;color:#555}.a{text-align:left}.tot td{color:#F2784B;font-weight:700;font-size:20px;border-bottom:none}.foot{margin-top:36px;font-size:12px;color:#888}.pr{margin-top:28px}.pr button{background:#F2784B;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;cursor:pointer}@media print{body{padding:0}.pr{display:none}}`;
     const body = `<div class="top"><div><div class="brand">🎤 藝業合作工作室</div><div class="sub">單口喜劇 ・ 演出製作 ・ 企業活動</div></div><div class="rt"><div class="h">報價單</div><div class="sub">單號：${no}</div><div class="sub">日期：${t.getFullYear()} 年 ${t.getMonth()+1} 月 ${t.getDate()} 日</div></div></div>
       <h4>演出名稱</h4><table class="i">${info('演出', kgsEsc(sh.name))}</table>
@@ -4631,13 +3989,13 @@
   }
   function kgsDownloadQuoteXlsx(sh){
     const b = kgsBox(sh);
-    const total = kgsEstimate(sh);
+    const total = kgsActualExpense(sh);
     const aoa = [
       ['藝業合作　報價單', ''],
       ...kgsShowInfoRows(sh).map(r=>kgsMark(r, '_b')),
       ['', ''],
       kgsMark(['項目', '金額（NT$）'], '_h'),
-      ...kgsCostItems(sh).map(i=>kgsMark([i.name || '（未命名）', kgsNum(i.amount)], '_b')),
+      ...kgsCostItems(sh).map(i=>kgsMark([i.name || '（未命名）', kgsNum(i.actual)], '_b')),
       kgsMark(['合計', total], '_t'),
     ];
     kgsDownloadSheet(`報價單_${sh.name}.xlsx`, '報價單', aoa, [18, 36]);
@@ -4645,9 +4003,8 @@
   // 結算報告頁：另開一個可列印的頁面
   function kgsOpenReportPage(sh){
     const b = kgsBox(sh);
-    const tx = kgTransactions.filter(t=>t.eventId === sh.id);
-    const incomes = kgsTicketIncomeLines(sh).concat(tx.filter(t=>t.type === 'income')), expenses = tx.filter(t=>t.type === 'expense');
-    const rev = kgsIncome(sh), cost = kgsCostTotal(sh), net = rev - cost;
+    const incomes = kgsTicketIncomeLines(sh), expenses = kgsExpenseLines(sh);
+    const rev = kgsIncome(sh), cost = kgsActualExpense(sh), net = rev - cost;
     const soldN = kgsNum(sh.ticketCount) + kgsNum(b.onsite), seatsN = kgsNum(sh.seats);
     const today = new Date();
     const row = (l, v)=>`<div class="r"><span>${l}</span><span>${v}</span></div>`;
@@ -4657,7 +4014,7 @@
       <div class="cards"><div class="c"><div class="l">票房收入</div><div class="v">${rev > 0 ? kgsMoney(rev) : '—'}</div></div><div class="c"><div class="l">售票率</div><div class="v">${seatsN > 0 ? Math.round(soldN / seatsN * 100) + '%' : '—'}</div></div><div class="c"><div class="l">成本</div><div class="v">${cost > 0 ? kgsMoney(cost) : '—'}</div></div><div class="c"><div class="l">淨利</div><div class="v">${rev > 0 || cost > 0 ? kgsMoney(net) : '—'}</div></div></div>
       ${row('演出日期', kgsEsc(kgsDateText(sh)))}${row('製作人', kgsEsc(sh.producer || '—'))}${row('結算狀態', kgsEsc(b.settle || '—'))}${row('線上購票', kgsNum(sh.ticketCount) + ' 張')}${row('現場購票', kgsNum(b.onsite) + ' 張')}${row('票價 × 已售 / 座位', `${sh.price ? kgsMoney(kgsNum(sh.price)) : '—'} × ${soldN} / ${seatsN || '—'}`)}${row('演出者', kgsEsc(sh.performers || '—'))}
       <h4>收入明細</h4>${incomes.length ? incomes.map(line).join('') : row('（無）', '')}${row('<b>票房（收入合計）</b>', `<b>${kgsMoney(rev)}</b>`)}
-      <h4>${expenses.length ? '支出明細' : '成本（尚無實際支出，以下為試算預估）'}</h4>${expenses.length ? expenses.map(line).join('') : (kgsCostItems(sh).length ? kgsCostItems(sh).map(i=>row(kgsEsc((i.name || '（未命名）') + '（試算）'), kgsMoney(i.amount))).join('') : row('（無）', ''))}${row('<b>成本合計</b>', `<b>${kgsMoney(cost)}</b>`)}
+      <h4>實際支出明細</h4>${expenses.length ? expenses.map(line).join('') : row('（尚未填寫實際支出）', '')}${row('<b>成本合計</b>', `<b>${kgsMoney(cost)}</b>`)}
       ${row('<b>淨利率</b>', `<b>${rev > 0 ? Math.round(net / rev * 100) + '%' : '—'}</b>`)}
       <div class="foot">本報告為內部結算參考，數據以實際票房與帳務為準。<br>藝業合作工作室</div>`;
     const css = `body{font-family:'Noto Sans TC',sans-serif;margin:0;padding:40px 60px;color:#222;max-width:1100px}.top{display:flex;justify-content:space-between;border-bottom:2px solid #F2784B;padding-bottom:16px;margin-bottom:24px}.brand{font-size:28px;font-weight:700;color:#F2784B}.sub{font-size:13px;color:#666;margin-top:4px}.rt{text-align:right}.h{font-size:22px;font-weight:700}.info{margin-bottom:18px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}.c{background:#FEEFE8;border-radius:12px;padding:18px;text-align:center}.l{font-size:13px;color:#555;margin-bottom:8px}.v{font-size:24px;font-weight:700;color:#F2784B}.r{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee;font-size:15px}h4{margin:22px 0 4px;font-size:15px}.foot{margin-top:36px;padding-top:16px;border-top:1px solid #eee;font-size:12px;color:#888;line-height:1.8}@media print{body{padding:0}}`;
@@ -4668,9 +4025,8 @@
   }
   function kgsDownloadReport(sh){
     const b = kgsBox(sh);
-    const tx = kgTransactions.filter(t=>t.eventId === sh.id);
-    const incomes = kgsTicketIncomeLines(sh).concat(tx.filter(t=>t.type === 'income')), expenses = tx.filter(t=>t.type === 'expense');
-    const rev = kgsIncome(sh), cost = kgsCostTotal(sh);
+    const incomes = kgsTicketIncomeLines(sh), expenses = kgsExpenseLines(sh);
+    const rev = kgsIncome(sh), cost = kgsActualExpense(sh);
     const line = t => kgsMark([`${t.category}${t.content ? '・' + t.content : ''}`, Number(t.amount) || 0], '_b');
     const aoa = [
       ['藝業合作　演出結算報告', ''],
@@ -4683,8 +4039,8 @@
       ...(incomes.length ? incomes.map(line) : [kgsMark(['（無）', ''], '_b')]),
       kgsMark(['票房（收入合計）', rev], '_t'),
       ['', ''],
-      kgsMark([expenses.length ? '支出明細' : '成本（尚無實際支出，以下為試算預估）', '金額（NT$）'], '_h'),
-      ...(expenses.length ? expenses.map(line) : kgsCostItems(sh).map(i=>kgsMark([(i.name || '（未命名）') + '（試算）', kgsNum(i.amount)], '_b'))),
+      kgsMark(['實際支出明細', '金額（NT$）'], '_h'),
+      ...(expenses.length ? expenses.map(line) : [kgsMark(['（尚未填寫實際支出）', ''], '_b')]),
       kgsMark(['成本合計', cost], '_t'),
       ['', ''],
       kgsMark(['淨利（NT$）', rev - cost], '_t'),
@@ -4693,14 +4049,15 @@
     kgsDownloadSheet(`演出結算報告_${sh.name}.xlsx`, '結算報告', aoa, [30, 22]);
   }
 
-  /* ---- 票房結算（收支明細掛在各場演出上，票房／成本自動由明細加總） ---- */
+  /* ---- 票房結算（成本由各場的收支明細加總） ---- */
   const kgsMoney = n => 'NT$ ' + (Number(n) || 0).toLocaleString('en-US');
   const kgsNum = v => Math.max(0, Number(v) || 0);
-  const kgsTxSum = (sh, type) => kgTransactions.filter(t=>t.eventId === sh.id && t.type === type).reduce((a,t)=>a + Number(t.amount || 0), 0);
   const kgsTicketIncomeLines = sh => [['線上購票', sh.onlineAmt], ['現場購票', (sh.box || {}).onsiteAmt]].filter(x=>kgsNum(x[1]) > 0).map(x=>({ type:'income', category:'售票收入', content:x[0], amount:kgsNum(x[1]) }));
-  const kgsIncome = sh => kgsTxSum(sh, 'income') + kgsTicketIncomeLines(sh).reduce((a,t)=>a + t.amount, 0);            // 票房＝這場所有收入明細加總
-  const kgsActualExpense = sh => kgsTxSum(sh, 'expense') || (Array.isArray(kgsBox(sh).costItems) ? kgsBox(sh).costItems.reduce((a,i)=>a + kgsNum(i.actual), 0) : 0);
-  // 成本試算項目：新版存在 box.costItems；舊版只有場地費／演員費／其他成本三欄，讀取時自動換成項目
+  const kgsIncome = sh => kgsTicketIncomeLines(sh).reduce((a,t)=>a + t.amount, 0); // 票房＝線上購票＋現場購票金額
+  // 實際支出明細：只算收支明細裡填的「實際支出」（舊的預算不計入）
+  const kgsExpenseLines = sh => kgsCostItems(sh).filter(i=>kgsNum(i.actual) > 0).map(i=>({ type:'expense', category:i.cat || '雜項', content:i.name || '（未命名）', amount:kgsNum(i.actual) }));
+  const kgsActualExpense = sh => kgsExpenseLines(sh).reduce((a,t)=>a + (Number(t.amount) || 0), 0);
+  // 收支明細項目：新版存在 box.costItems；舊版只有場地費／演員費／其他成本三欄，讀取時自動換成項目
   const kgsCostItems = sh => {
     const b = sh.box || {};
     if(Array.isArray(b.costItems)) return b.costItems;
@@ -4708,9 +4065,8 @@
     [['場地費','venue'],['演員費','performers'],['其他成本','other']].forEach(([n,k])=>{ if(kgsNum(c[k]) > 0) out.push({ id:'ci_' + k, name:n, amount:kgsNum(c[k]), paid:false }); });
     return out;
   };
-  const kgsEstimate = sh => kgsCostItems(sh).reduce((a,i)=>a + kgsNum(i.amount), 0); // 成本試算（預估）
-  // 成本：有記實際支出就用實際支出，還沒記的話先用試算的預估值
-  const kgsCostTotal = sh => kgsActualExpense(sh) > 0 ? kgsActualExpense(sh) : kgsEstimate(sh);
+  // 成本：票房結算與結算報告都只用實際支出
+  const kgsCostTotal = sh => kgsActualExpense(sh);
   const kgsHasCost = sh => kgsCostTotal(sh) > 0;
   // 結算狀態：未結算／部分結算／已結清（舊版的「待結算／已結算」會自動換成新名稱）
   const KGS_SETTLE = [{ v:'未結算', e:'🔴' }, { v:'部分結算', e:'🟡' }, { v:'已結清', e:'🟢' }];
@@ -4757,7 +4113,7 @@
           <div class="kgs-c kgs-cc ${r > 0 || c > 0 ? '' : 'kgs-muted'}" data-label="淨利">${r > 0 || c > 0 ? kgsMoney(r - c) : '—'}</div>
           <div class="kgs-c kgs-cc" data-label="結算狀態">${kgsSettleSelect(sh.id, b.settle || '')}</div>
           <div class="kgs-c kgs-actions">
-            <button class="icon-btn" data-kgs-fin="cost" data-id="${sh.id}" title="成本試算">💰</button>
+            <button class="icon-btn" data-kgs-fin="cost" data-id="${sh.id}" title="收支明細">💰</button>
             <button class="icon-btn" data-kgs-fin="edit" data-id="${sh.id}" title="編輯">✏️</button>
             <button class="icon-btn" data-kgs-fin="report" data-id="${sh.id}" title="結算報告">📈</button>
           </div>
@@ -4780,25 +4136,9 @@
         const act = btn.dataset.kgsFin;
         const b = kgsBox(sh);
         if(act === 'settle'){ kgsSetSettle(sh, b.settle === '已結清' ? '未結算' : '已結清'); scheduleCloudSave(); kgsRenderFinance(); }
-        if(act === 'detail-tx') kgOpenDetail(sh.id, 'settle');
         if(act === 'cost') kgsOpenCostForm(sh);
         if(act === 'edit') kgsOpenShowForm(sh.id);
         if(act === 'report') kgsOpenReportPage(sh);
-        if(false && act === 'detail'){
-          const r = kgsIncome(sh), c = kgsCostTotal(sh);
-          const row = (l,v)=>`<div class="kgs-detail-row"><span>${l}</span><span>${v}</span></div>`;
-          const exp = kgsActualExpense(sh);
-          const box = document.getElementById('kgsModalBox');
-          box.innerHTML = `<h3>結算明細：${kgsEsc(sh.name)}</h3>` +
-            row('票房（收入合計）', kgsMoney(r)) + row('線上購票', kgsNum(sh.ticketCount) + ' 張') + row('現場購票', kgsNum(b.onsite) + ' 張') +
-            (exp > 0 ? row('實際支出', kgsMoney(exp)) : row('試算成本（尚未記實際支出）', kgsMoney(kgsEstimate(sh)))) +
-            row('成本', kgsMoney(c)) + row('<b>淨利</b>', `<b>${kgsMoney(r - c)}</b>`) +
-            row('淨利率', r > 0 ? Math.round((r - c) / r * 100) + '%' : '—') + row('結算狀態', kgsEsc(b.settle || '—')) +
-            `<div class="kgs-modal-actions"><button class="icon-btn kgs-btn2" id="kgsInfoTx">開啟收支明細</button><button class="add-form-btn" id="kgsInfoClose">關閉</button></div>`;
-          document.getElementById('kgsModal').classList.add('open');
-          document.getElementById('kgsInfoClose').addEventListener('click', kgsCloseForm);
-          document.getElementById('kgsInfoTx').addEventListener('click', ()=>{ kgsCloseForm(); kgOpenDetail(sh.id, 'settle'); });
-        }
       });
     });
   }
