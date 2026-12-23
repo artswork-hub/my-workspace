@@ -918,10 +918,9 @@
   .kg-metric-card.kgs-click.on{ border-color:var(--seal); box-shadow:0 0 0 1px var(--seal) inset; background:var(--surface-2); }
   .kgs-range-inputs{ display:inline-flex; align-items:center; gap:6px; margin-left:8px; font-size:12.5px; color:var(--ink-soft); }
   .kgs-range-inputs input{ border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:12.5px; background:var(--surface); color:var(--ink); font-family:inherit; }
-  body.kgs-role-view [data-kgs-ses-new], body.kgs-role-view [data-kgs-series-edit], body.kgs-role-view [data-kgs-ses-del], body.kgs-role-view [data-kgs-host-add], body.kgs-role-view [data-kgs-host-del], body.kgs-role-view [data-kgs-perf-add], body.kgs-role-view [data-kgs-perf-del], body.kgs-role-view [data-kgs-need], body.kgs-role-view #view-kgs-vendors [data-kgs-more]{ display:none; }
+  body.kgs-role-view [data-kgs-ses-new], body.kgs-role-view [data-kgs-series-edit], body.kgs-role-view [data-kgs-ses-del], body.kgs-role-view [data-kgs-host-add], body.kgs-role-view [data-kgs-host-del], body.kgs-role-view [data-kgs-perf-add], body.kgs-role-view [data-kgs-perf-del], body.kgs-role-view [data-kgs-need], body.kgs-role-view [data-kgs-more], body.kgs-role-view [data-kgs-fin]{ display:none; }
   body.kgs-role-view #kgsAddShowBtn, body.kgs-role-view #kgsAddVendorBtn, body.kgs-role-view #kgsAddSeriesBtn{ display:none; }
   body.kgs-role-view #view-kgs-all .kgs-pic select, body.kgs-role-view #view-kgs-all .kgs-pic input, body.kgs-role-view #view-kgs-mine .kgs-pic select, body.kgs-role-view #view-kgs-mine .kgs-pic input, body.kgs-role-view #view-kgs-finance .kgs-pic select, body.kgs-role-view #view-kgs-finance .kgs-pic input, body.kgs-role-view #view-kgs-venues .kgs-pic input, body.kgs-role-view #view-kgs-vendors .kgs-pic input{ pointer-events:none; opacity:.7; }
-  body.kgs-role-view .kgs-menu button:not([data-kgs-act="quote"]):not([data-kgs-act="report"]), body.kgs-role-view .kgs-actions .icon-btn[data-kgs-fin="cost"], body.kgs-role-view .kgs-actions .icon-btn[data-kgs-fin="edit"]{ display:none; }
   body.kgs-role-producer .kgs-menu button[data-kgs-act="delete"], body.kgs-role-producer .kgs-menu button[data-kgs-act="v-delete"]{ display:none; }
   .kgs-pic.kgs-acc{ overflow-x:auto; }
   .kgs-pic.kgs-acc .kgs-table-head > div, .kgs-pic.kgs-acc .kgs-table-head > div:first-child, .kgs-pic.kgs-acc .kgs-row > .kgs-c, .kgs-pic.kgs-acc .kgs-row > .kgs-c.kgs-name{ text-align:center !important; justify-content:center; }
@@ -2250,7 +2249,7 @@
   /* ================= 分頁視圖切換 ================= */
   // 只有管理者（Mana）能看到首頁／專案進度／行事曆／設定；製作人與檢視者只看得到藝業合作
   const KGS_ADMIN_VIEWS = ['calendar','settings'];
-  const KGS_PRODUCER_VIEWS = ['projects']; // 製作人也能看；檢視者不行
+  const KGS_PRODUCER_VIEWS = ['projects','kgs-finance']; // 製作人也能看；檢視者不行
   function switchView(viewName){
     if(typeof kgsIsOwner === 'function' && ((KGS_ADMIN_VIEWS.includes(viewName) && !kgsIsOwner()) || (KGS_PRODUCER_VIEWS.includes(viewName) && !kgsCanWrite()))) viewName = 'kgs-all';
     document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -3608,7 +3607,7 @@
         const id = b.dataset.id;
         const act = b.dataset.kgsAct;
         kgsMenuKey = null;
-        if(!kgsCanWrite() && act !== 'quote' && act !== 'report') return;
+        if(!kgsCanWrite()) return;
         const sh = kgShows.find(x=>x.id === id);
         const vd = kgVendors.find(x=>x.id === id);
         if(act === 'edit') { kgsOpenShowForm(id); return; }
@@ -3792,7 +3791,12 @@
     const adminOnly = !kgsIsOwner();
     const dq = document.getElementById('dailyQuote'); if(dq) dq.style.display = adminOnly ? 'none' : '';
     document.querySelectorAll('.nav-item').forEach(n=>{ if(KGS_ADMIN_VIEWS.includes(n.dataset.view)) n.style.display = adminOnly ? 'none' : ''; else if(KGS_PRODUCER_VIEWS.includes(n.dataset.view)) n.style.display = kgsCanWrite() ? '' : 'none'; });
-    if(!kgsCanWrite()) document.body.classList.add('kgs-role-view');
+    if(!kgsCanWrite()){
+      document.body.classList.add('kgs-role-view');
+      // 正在看的頁面因為權限改變而不能看了 → 回到「所有演出」
+      const cur = document.querySelector('.view.active');
+      if(cur && KGS_PRODUCER_VIEWS.includes(cur.id.replace(/^view-/, ''))) switchView('kgs-all');
+    }
     const add = document.getElementById('kgsProducerAddBtn');
     const form = add && add.closest('.add-form'); if(form) form.style.display = kgsIsOwner() ? '' : 'none';
   }
@@ -4103,6 +4107,9 @@
   const kgsBox = sh => { sh.box = sh.box || { onsite:0, revenue:0, cost:{}, settle:'未結算' }; sh.box.cost = sh.box.cost || {}; return sh.box; };
 
   function kgsRenderFinance(){
+    if(!kgsCanWrite()){ // 檢視者看不到票房、成本、淨利：整頁不產生內容
+      document.getElementById('kgsFinStats').innerHTML = ''; document.getElementById('kgsFinList').innerHTML = ''; return;
+    }
     const live = kgsLive();
     live.forEach(sh=>{ const b = kgsBox(sh); b.settle = kgsSettleFix(b.settle) || '未結算'; }); // 沒有結算狀態的一律是「未結算」
     const totalRev = live.reduce((a,s)=>a + kgsIncome(s), 0);
@@ -4152,6 +4159,7 @@
       btn.addEventListener('click', ()=>{
         const sh = kgShows.find(x=>x.id === btn.dataset.id); if(!sh) return;
         const act = btn.dataset.kgsFin;
+        if(!kgsCanWrite()) return;
         const b = kgsBox(sh);
         if(act === 'settle'){ kgsSetSettle(sh, b.settle === '已結清' ? '未結算' : '已結清'); scheduleCloudSave(); kgsRenderFinance(); }
         if(act === 'cost') kgsOpenCostForm(sh);
