@@ -1852,9 +1852,41 @@
   /* ================= 修改紀錄：誰、什麼時候、改了什麼（auditLog 集合；只有管理者看得到，保留 3 個月） ================= */
   const AUDIT_KEEP_DAYS = 90;
   const AUDIT_CAT = { kgShows:'演出', kgRosterSeries:'班表系列', kgRosterSessions:'班表場次', kgDeleteRequests:'刪除申請', kgCalEvents:'活動日曆', pcEpisodes:'Podcast 集數', pcMeetings:'Podcast 會議', kgVendors:'合作廠商', kgProducers:'帳號名單', kgProducerMeta:'帳號設定', kgVenueContacts:'場地聯絡簿', projects:'個人專案', todos:'個人待辦', events:'個人行事曆', approvals:'帳號審核' };
-  const AUDIT_SKIP = new Set(['id','createdAt','updatedAt','_id']);
+  const AUDIT_SKIP = new Set(['id','createdAt','updatedAt','_id','prevStatus','statusBeforeClose']);
   const AUDIT_NAMEKEYS = ['name','title','topic','theme','label','episode','ep','company','vendor','venue','desc','note'];
-  const AUDIT_FIELD = { name:'名稱', title:'名稱', label:'名稱', status:'狀態', type:'類型', date:'日期', dt:'日期時間', time:'時間', producer:'製作人', venue:'場地', county:'縣市', price:'票價', seats:'座位數', ticketStatus:'售票狀態', ticketCount:'線上購票', onsite:'現場購票', performers:'演出者', cast:'演員', note:'備註', contact:'聯絡窗口', how:'聯絡方式', owner:'負責人', host:'主持人', guest:'嘉賓', ep:'集數', recDate:'錄音日期', script:'腳本連結', publishUrl:'上架連結', place:'地點', agenda:'討論事項', minutes:'會議紀錄', content:'內容', topic:'主題', role:'權限', email:'帳號', archived:'封存', pct:'進度', done:'完成', amount:'金額', category:'類別', settle:'結算狀態', schedule:'頻率' };
+  const AUDIT_FIELD = { name:'名稱', title:'名稱', label:'名稱', status:'狀態', type:'類型', date:'日期', dt:'日期時間', time:'時間', producer:'製作人', venue:'場地', county:'縣市', price:'票價', seats:'座位數', ticketStatus:'售票狀態', ticketCount:'線上購票', onsite:'現場購票', performers:'演出者', cast:'演員', note:'備註', contact:'聯絡窗口', how:'聯絡方式', owner:'負責人', host:'主持人', guest:'嘉賓', ep:'集數', recDate:'錄音日期', script:'腳本連結', publishUrl:'上架連結', place:'地點', agenda:'討論事項', minutes:'會議紀錄', content:'內容', topic:'主題', role:'權限', email:'帳號', archived:'封存', pct:'進度', done:'完成', amount:'金額', category:'類別', settle:'結算狀態', schedule:'頻率', dueDate:'結算期限', onlineAmt:'線上購票金額', onsiteAmt:'現場購票金額', hosts:'主持人', people:'參與人', needed:'演員組數', neededHosts:'主持人數', needHost:'要主持', needCast:'要演員', ticket:'票價', active:'啟用', project:'專案', projectId:'專案', text:'內容', desc:'說明' };
+  // 金額、張數：0 和沒填視為一樣，並加上千分位
+  const AUDIT_NUM = new Set(['price','seats','ticketCount','onsite','onlineAmt','onsiteAmt','actual']);
+  const auditVal = (k, v) => {
+    if(v === undefined || v === null || v === '') return '';
+    if(AUDIT_NUM.has(k)){ const n = Number(v); return !n ? '' : n.toLocaleString('en-US'); }
+    if(typeof v === 'boolean') return v ? '是' : '否';
+    if(Array.isArray(v)) return v.every(x=>typeof x !== 'object') ? v.join('、') : `${v.length} 筆`;
+    if(typeof v === 'object') return kgsJ(v);
+    if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return v.slice(0, 16).replace('T', ' ');
+    return String(v);
+  };
+  // 比對一個欄位，內容一樣（或都沒填）就回傳 null
+  const auditPart = (k, a, b, label) => { const x = auditVal(k, a), y = auditVal(k, b); return x === y && (typeof a !== 'object' || kgsJ(a) === kgsJ(b)) ? null : `${label || auditField(k)}：${auditShort(x)} → ${auditShort(y)}`; };
+  // 演出的結算資料（box）：拆成結算狀態、現場購票、每一筆收支明細
+  function auditBoxParts(a, b){
+    a = a || {}; b = b || {};
+    const st = x => x.settle === '待結算' ? '未結算' : x.settle === '已結算' ? '已結清' : (x.settle || '未結算');
+    const parts = [auditPart('settle', st(a), st(b)), auditPart('onsite', a.onsite, b.onsite), auditPart('onsiteAmt', a.onsiteAmt, b.onsiteAmt)];
+    const am = new Map((a.costItems || []).map(x=>[x.id, x])), bm = new Map((b.costItems || []).map(x=>[x.id, x]));
+    const nm = x => `「${auditShort(x.name || '未命名', 16)}」`, amt = x => auditVal('actual', x.actual) || '未填金額';
+    const stat = x => x.status || (x.paid ? '已付款' : '未付款');
+    bm.forEach((x, id)=>{
+      const o = am.get(id);
+      if(!o){ parts.push(`新增支出${nm(x)}${amt(x)}`); return; }
+      [['actual','實際支出'],['name','項目'],['cat','類別'],['payee','收款人'],['note','備註']].forEach(([k, l])=> parts.push(auditPart(k, o[k], x[k], nm(x) + l)));
+      parts.push(auditPart('status', stat(o), stat(x), nm(x) + '付款狀態'));
+    });
+    am.forEach((x, id)=>{ if(!bm.has(id)) parts.push(`刪除支出${nm(x)}${amt(x)}`); });
+    return parts;
+  }
+  // 舊紀錄存的是截斷過的程式碼，還原不了細節，顯示時換成看得懂的說明
+  const auditShowDetail = t => String(t || '').split('；').map(p=>p.startsWith('box：') ? '結算或收支明細有更新（舊紀錄，沒有細節）' : p).join('；');
   const auditField = k => AUDIT_FIELD[k] || k;
   const auditShort = (v, n) => { let t = (v === undefined || v === null || v === '') ? '（空）' : (typeof v === 'object' ? JSON.stringify(v) : String(v)); t = t.replace(/\s+/g,' '); return t.length > (n||36) ? t.slice(0, n||36) + '…' : t; };
   const auditLabel = (it, fallback) => { if(it && typeof it === 'object'){ for(const k of AUDIT_NAMEKEYS){ if(it[k]) return auditShort(it[k], 30); } } return typeof it === 'string' ? it : (fallback || (it && it.id) || ''); };
@@ -1867,7 +1899,10 @@
     const parts = [];
     if(oldIt && newIt && typeof oldIt === 'object' && typeof newIt === 'object'){
       const keys = new Set(Object.keys(oldIt).concat(Object.keys(newIt)));
-      keys.forEach(k=>{ if(AUDIT_SKIP.has(k)) return; if(kgsJ(oldIt[k]) !== kgsJ(newIt[k])) parts.push(`${auditField(k)}：${auditShort(oldIt[k])} → ${auditShort(newIt[k])}`); });
+      keys.forEach(k=>{
+        if(AUDIT_SKIP.has(k)) return;
+        (k === 'box' ? auditBoxParts(oldIt.box, newIt.box) : [auditPart(k, oldIt[k], newIt[k])]).forEach(p=>{ if(p) parts.push(p); });
+      });
     }else parts.push(`${auditShort(oldIt)} → ${auditShort(newIt)}`);
     if(parts.length) auditPush(cat, '修改', auditLabel(newIt, key), parts.slice(0, 6).join('；') + (parts.length > 6 ? `；…共 ${parts.length} 項` : ''));
   }
@@ -1946,10 +1981,10 @@
     const whos = Array.from(new Set(auditRows.map(r=>r.who || r.email || ''))).filter(Boolean), cats = Array.from(new Set(auditRows.map(r=>r.cat))).filter(Boolean);
     wSel.innerHTML = '<option value="">全部帳號</option>' + whos.map(w=>`<option ${w===whoVal?'selected':''}>${kgsEsc(w)}</option>`).join('');
     cSel.innerHTML = '<option value="">全部類別</option>' + cats.map(c=>`<option ${c===catVal?'selected':''}>${kgsEsc(c)}</option>`).join('');
-    const list = auditRows.filter(r=>(!whoVal || (r.who || r.email) === whoVal) && (!catVal || r.cat === catVal) && (!q || `${r.label} ${r.detail} ${r.act} ${r.cat}`.toLowerCase().includes(q)));
+    const list = auditRows.filter(r=>(!whoVal || (r.who || r.email) === whoVal) && (!catVal || r.cat === catVal) && (!q || `${r.label} ${auditShowDetail(r.detail)} ${r.act} ${r.cat}`.toLowerCase().includes(q)));
     const cols = '130px 110px 110px minmax(0,1fr)';
     const fmt = t => { const d = new Date(t); const z = n=>String(n).padStart(2,'0'); return `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
-    el.innerHTML = list.length ? `<div class="kgs-pic"><div class="kgs-table-head" style="--cols:${cols}"><div>時間</div><div>帳號</div><div>類別</div><div>內容</div></div>${list.map(r=>`<div class="kgs-row" style="--cols:${cols}"><div class="kgs-c" data-label="時間">${fmt(r.t)}</div><div class="kgs-c" data-label="帳號" title="${kgsEsc(r.email || '')}">${kgsEsc(r.who || r.email || '')}</div><div class="kgs-c" data-label="類別">${kgsEsc(r.cat || '')}</div><div class="kgs-c" data-label="內容"><b>${kgsEsc(r.act || '')}</b> ${kgsEsc(r.label || '')}${r.detail ? `<div class="kgs-muted" style="font-size:12px;margin-top:2px;">${kgsEsc(r.detail)}</div>` : ''}</div></div>`).join('')}</div>` : '<div class="empty-state">目前沒有符合的紀錄</div>';
+    el.innerHTML = list.length ? `<div class="kgs-pic"><div class="kgs-table-head" style="--cols:${cols}"><div>時間</div><div>帳號</div><div>類別</div><div>內容</div></div>${list.map(r=>`<div class="kgs-row" style="--cols:${cols}"><div class="kgs-c" data-label="時間">${fmt(r.t)}</div><div class="kgs-c" data-label="帳號" title="${kgsEsc(r.email || '')}">${kgsEsc(r.who || r.email || '')}</div><div class="kgs-c" data-label="類別">${kgsEsc(r.cat || '')}</div><div class="kgs-c" data-label="內容"><b>${kgsEsc(r.act || '')}</b> ${kgsEsc(r.label || '')}${r.detail ? `<div class="kgs-muted" style="font-size:12px;margin-top:2px;">${kgsEsc(auditShowDetail(r.detail))}</div>` : ''}</div></div>`).join('')}</div>` : '<div class="empty-state">目前沒有符合的紀錄</div>';
   }
   // 一次只跑一個存檔；存檔途中又有新的修改，等這次存完再存一次
   let kgsSaving = false, kgsSaveAgain = false;
