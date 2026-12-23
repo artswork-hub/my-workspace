@@ -4637,25 +4637,15 @@
     box.style.display = kgsIsOwner() ? '' : 'none';
     if(!kgsIsOwner()) return;
     const list = document.getElementById('kgsApprovalList');
-    const stLabel = { pending:'待審核', approved:'已通過', rejected:'已拒絕' };
-    // 被拒絕的帳號預設不顯示在列表裡。紀錄仍保留在雲端（狀態＝已拒絕），不能真的刪掉：
-    // 否則系統會把「沒有紀錄」當成舊帳號而放行，被拒絕的人就能登入了。
-    const rejectedN = (kgsApprovals || []).filter(a=>a.status === 'rejected').length;
-    const rows = (kgsApprovals || []).filter(a=>a.status !== 'rejected' || kgsShowRejected).map(a=>{
-      const st = a.status || 'pending';
-      const acts = st === 'pending' ? `<button class="icon-btn kgs-btn2" data-kgs-ap="approved" data-uid="${kgsEsc(a.uid)}">核准</button><button class="icon-btn kgs-btn2 danger" data-kgs-ap="rejected" data-uid="${kgsEsc(a.uid)}">拒絕</button>`
-        : st === 'rejected' ? `<button class="icon-btn kgs-btn2" data-kgs-ap="approved" data-uid="${kgsEsc(a.uid)}">改為核准</button>`
-        : `<button class="icon-btn kgs-btn2 danger" data-kgs-ap="rejected" data-uid="${kgsEsc(a.uid)}">拒絕</button>`;
+    // 只列出待審核的申請；已通過、已拒絕的紀錄仍保留在雲端（登入時要用來判斷），但不顯示
+    const rows = (kgsApprovals || []).filter(a=>(a.status || 'pending') === 'pending').map(a=>{
+      const acts = `<button class="icon-btn kgs-btn2" data-kgs-ap="approved" data-uid="${kgsEsc(a.uid)}">核准</button><button class="icon-btn kgs-btn2 danger" data-kgs-ap="rejected" data-uid="${kgsEsc(a.uid)}">拒絕</button>`;
       const when = a.createdAt ? new Date(a.createdAt).toLocaleDateString('zh-TW') : '—';
-      return `<div class="kgs-row" style="--cols:repeat(4, minmax(0,1fr))"><div class="kgs-c kgs-name" style="font-weight:500;">${kgsEsc(a.username || (a.email||'').split('@')[0])}</div><div class="kgs-c" data-label="申請日">${kgsEsc(when)}</div><div class="kgs-c" data-label="狀態">${stLabel[st] || st}</div><div class="kgs-c kgs-actions">${acts}</div></div>`;
+      return `<div class="kgs-row" style="--cols:repeat(4, minmax(0,1fr))"><div class="kgs-c kgs-name" style="font-weight:500;">${kgsEsc(a.username || (a.email||'').split('@')[0])}</div><div class="kgs-c" data-label="申請日">${kgsEsc(when)}</div><div class="kgs-c" data-label="狀態">待審核</div><div class="kgs-c kgs-actions">${acts}</div></div>`;
     });
-    list.innerHTML = `<div class="kgs-pic kgs-acc"><div class="kgs-table-head" style="--cols:repeat(4, minmax(0,1fr))"><div>帳號</div><div>申請日</div><div>狀態</div><div></div></div>${rows.join('') || '<div class="empty-state">目前沒有新帳號申請</div>'}</div>`
-      + (rejectedN ? `<div style="margin-top:10px;"><button class="icon-btn kgs-btn2" data-kgs-toggle-rej="1">${kgsShowRejected ? '隱藏已拒絕的帳號' : `顯示已拒絕的帳號（${rejectedN}）`}</button></div>` : '');
+    list.innerHTML = `<div class="kgs-pic kgs-acc"><div class="kgs-table-head" style="--cols:repeat(4, minmax(0,1fr))"><div>帳號</div><div>申請日</div><div>狀態</div><div></div></div>${rows.join('') || '<div class="empty-state">目前沒有待審核的帳號</div>'}</div>`;
   }
-  let kgsShowRejected = false;
   document.getElementById('kgsApprovalList').addEventListener('click', async e=>{
-    const tg = e.target.closest('[data-kgs-toggle-rej]');
-    if(tg){ kgsShowRejected = !kgsShowRejected; kgsRenderApprovals(); return; }
     const b = e.target.closest('[data-kgs-ap]'); if(!b || !kgsIsOwner()) return;
     const status = b.dataset.kgsAp, uid = b.dataset.uid;
     const apRow = (kgsApprovals || []).find(x=>x.uid === uid) || {};
@@ -4715,7 +4705,22 @@
     const b = e.target.closest('[data-kgs-del-producer]');
     if(!b) return;
     const name = b.dataset.kgsDelProducer;
-    if(!confirm(`確定要移除製作人「${name}」嗎？（已指派給他的演出不會被刪除）`)) return;
+    if(!kgsIsOwner()) return;
+    if(!confirm(`確定要移除「${name}」嗎？\n對方將無法登入；如果還想使用，必須重新申請，再由你審核。\n（已指派給他的演出不會被刪除）`)) return;
+    // 已通過的帳號不再列在審核列表，所以移除時一併取消登入資格；取消失敗就不移除，避免以為已經擋下
+    const mail = (kgProducerMeta[name] || {}).email;
+    if(mail){
+      try{
+        const snap = await fbDb.collection('approvals').get(), hits = [];
+        snap.forEach(d=>{ const a = d.data(); if(kgsNormEmail(a.email || a.username || '') === kgsNormEmail(mail)) hits.push(d.id); });
+        for(const uid of hits){
+          const ref = fbDb.collection('approvals').doc(uid);
+          if(isLegacyEmail(kgsNormEmail(mail))) await ref.set({ status:'rejected', reviewedAt:Date.now() }, { merge:true });
+          else await ref.delete();
+        }
+        if(hits.length) auditLog('帳號審核', '取消登入資格', mail, '');
+      }catch(err){ console.error('取消登入資格失敗', err); kgsAccStatus('移除失敗：無法取消登入資格，請稍後再試'); return; }
+    }
     kgProducers = kgProducers.filter(p=>p !== name);
     delete kgProducerMeta[name];
     scheduleCloudSave();
