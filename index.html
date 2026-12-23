@@ -918,6 +918,7 @@
   .kg-metric-card.kgs-click.on{ border-color:var(--seal); box-shadow:0 0 0 1px var(--seal) inset; background:var(--surface-2); }
   .kgs-range-inputs{ display:inline-flex; align-items:center; gap:6px; margin-left:8px; font-size:12.5px; color:var(--ink-soft); }
   .kgs-range-inputs input{ border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:12.5px; background:var(--surface); color:var(--ink); font-family:inherit; }
+  body.kgs-role-view [data-kgs-ses-new], body.kgs-role-view [data-kgs-series-edit], body.kgs-role-view [data-kgs-ses-del], body.kgs-role-view [data-kgs-host-add], body.kgs-role-view [data-kgs-host-del], body.kgs-role-view [data-kgs-perf-add], body.kgs-role-view [data-kgs-perf-del], body.kgs-role-view [data-kgs-need], body.kgs-role-view #view-kgs-vendors [data-kgs-more]{ display:none; }
   body.kgs-role-view #kgsAddShowBtn, body.kgs-role-view #kgsAddVendorBtn, body.kgs-role-view #kgsAddSeriesBtn{ display:none; }
   body.kgs-role-view #view-kgs-all .kgs-pic select, body.kgs-role-view #view-kgs-all .kgs-pic input, body.kgs-role-view #view-kgs-mine .kgs-pic select, body.kgs-role-view #view-kgs-mine .kgs-pic input, body.kgs-role-view #view-kgs-finance .kgs-pic select, body.kgs-role-view #view-kgs-finance .kgs-pic input, body.kgs-role-view #view-kgs-venues .kgs-pic input, body.kgs-role-view #view-kgs-vendors .kgs-pic input{ pointer-events:none; opacity:.7; }
   body.kgs-role-view .kgs-menu button:not([data-kgs-act="quote"]):not([data-kgs-act="report"]), body.kgs-role-view .kgs-actions .icon-btn[data-kgs-fin="cost"], body.kgs-role-view .kgs-actions .icon-btn[data-kgs-fin="edit"]{ display:none; }
@@ -3434,6 +3435,14 @@
     }else bodyHtml = `<h3>${kgsEsc(title)}</h3>` + fields.map(fieldHtml).join('');
     box.innerHTML = bodyHtml + `<div class="kgs-modal-actions">${onDelete ? '<button class="icon-btn kgs-btn2 danger" id="kgsFormDelete" style="margin-right:auto;">刪除</button>' : ''}<button class="icon-btn kgs-btn2" id="kgsFormCancel">取消</button><button class="add-form-btn" id="kgsFormSave">${kgsEsc(saveLabel || '儲存')}</button></div>`;
     ov.classList.add('open');
+    if(!kgsCanWrite()){ // 檢視者：只能看內容，不能改也不能存
+      const h = box.querySelector('h3'); if(h) h.textContent = title.replace('✏️ 編輯：', '👁️ 檢視：');
+      box.querySelectorAll('[data-kgs-f],[data-kgs-chk]').forEach(el=>{ el.disabled = true; });
+      ['kgsFormSave','kgsFormDelete'].forEach(k=>{ const el = document.getElementById(k); if(el) el.remove(); });
+      const c = document.getElementById('kgsFormCancel'); c.textContent = '關閉'; c.addEventListener('click', kgsCloseForm);
+      const x = document.getElementById('kgsFormX'); if(x) x.addEventListener('click', kgsCloseForm);
+      return;
+    }
     const first = box.querySelector('input,select,textarea'); if(first) first.focus();
     let submitted = false;
     const submit = ()=>{
@@ -3485,6 +3494,7 @@
   }
   function kgsOpenShowForm(id, presetDate){
     const sh = id ? kgShows.find(x=>x.id === id) : null;
+    if(!sh && !kgsCanWrite()) return;
     const vals = sh ? { ...sh, ticketStatus: kgsTicketFix(sh.ticketStatus), type: kgsTypeFix(sh.type) } : { status:'洽談中' }; // 新增時沒填的欄位一律留空，不自動帶入
     if(/^\d{4}-\d{2}-\d{2}$/.test(vals.date || '')) vals.date += 'T19:00'; // 舊資料只有日期沒有時間，補上預設時間，避免存檔時日期被清空
     if(!sh && presetDate) vals.date = presetDate + 'T19:00';
@@ -3565,7 +3575,10 @@
     return `<div class="kgs-pic">` + kgsHead(variant) + list.map(s=>kgsShowRow(s, archiveMode, variant)).join('') + `</div>`;
   }
 
+  // 檢視者：表格裡的欄位全部鎖住（滑鼠和鍵盤都不能改）
+  function kgsLockInputs(root){ if(!kgsCanWrite()) root.querySelectorAll('.kgs-pic select, .kgs-pic input').forEach(el=>{ el.disabled = true; }); }
   function kgsBindShowRows(root){
+    kgsLockInputs(root);
     root.querySelectorAll('[data-kgs-open]').forEach(b=> b.addEventListener('click', ()=> kgsOpenShowForm(b.dataset.kgsOpen)));
     root.querySelectorAll('input[data-kgs-ticket]').forEach(inp=> inp.addEventListener('change', ()=>{
       const sh = kgShows.find(x=>x.id === inp.dataset.kgsTicket); if(!sh) return;
@@ -3595,6 +3608,7 @@
         const id = b.dataset.id;
         const act = b.dataset.kgsAct;
         kgsMenuKey = null;
+        if(!kgsCanWrite() && act !== 'quote' && act !== 'report') return;
         const sh = kgShows.find(x=>x.id === id);
         const vd = kgVendors.find(x=>x.id === id);
         if(act === 'edit') { kgsOpenShowForm(id); return; }
@@ -3723,9 +3737,10 @@
   function kgsCanWrite(){ return kgsMyRole() !== '檢視'; }
   /* ---- 把「製作人」名單同步到 Firebase 的 roles 集合（文件 ID＝Email），讓 Firebase 規則可以直接判斷誰是製作人 ----
      只有管理者會執行；名單有變動才會寫入。 */
-  let kgsRoleSig = null, kgsRoleBusy = false;
+  let kgsRoleSig = null, kgsRoleBusy = false, kgsRoleAgain = false;
   async function kgsSyncRoles(){
-    if(!kgsIsOwner() || !currentUser || kgsRoleBusy) return;
+    if(!kgsIsOwner() || !currentUser) return;
+    if(kgsRoleBusy){ kgsRoleAgain = true; return; } // 同步途中又改了權限：等這次做完再同步一次
     const want = new Set();
     kgProducers.forEach(n=>{ const m = kgProducerMeta[n] || {}; if(m.role === '製作人' && m.email){ const e = kgsNormEmail(m.email); if(e) want.add(e); } });
     const sig = JSON.stringify([...want].sort());
@@ -3741,6 +3756,7 @@
       kgsRoleSig = sig;
     }catch(err){ console.error('同步製作人權限失敗', err); kgsAccStatus('製作人權限同步失敗：請先到 Firebase 規則加入 roles 的設定'); }
     kgsRoleBusy = false;
+    if(kgsRoleAgain){ kgsRoleAgain = false; kgsSyncRoles(); }
   }
   function kgsRenderAccounts(){
     const el = document.getElementById('kgsProducerChips'); if(!el) return;
@@ -3890,6 +3906,7 @@
   }
 
   function kgsOpenCostForm(sh){
+    if(!kgsCanWrite()) return;
     const b = kgsBox(sh);
     let items = kgsCostItems(sh).map(x=>({ ...x }));
     const box = document.getElementById('kgsModalBox');
@@ -4119,6 +4136,7 @@
           </div>
         </div>`;
       }).join('') + `</div>`;
+    kgsLockInputs(el);
     el.querySelectorAll('[data-kgs-open]').forEach(b=> b.addEventListener('click', ()=> kgsOpenShowForm(b.dataset.kgsOpen)));
     [['onsite', (sh,v)=>{ kgsBox(sh).onsite = Math.round(v); }], ['onsiteamt', (sh,v)=>{ kgsBox(sh).onsiteAmt = Math.round(v); }],
      ['online', (sh,v)=>{ sh.ticketCount = Math.round(v); }], ['onlineamt', (sh,v)=>{ sh.onlineAmt = Math.round(v); }]].forEach(([k, fn])=>{
@@ -4562,6 +4580,7 @@
     kgsRenderRoster();
     kgsRenderCal();
     kgsRenderPc();
+    ['view-kgs-venues','view-kgs-vendors'].forEach(v=>kgsLockInputs(document.getElementById(v)));
     kgsApplyRole();
   }
 
