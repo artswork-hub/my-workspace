@@ -897,7 +897,7 @@ V.settings = () => {
   if (!tabs.includes(ui.set)) ui.set = isAdm() ? '帳號' : '我的帳號';
   return `<h1>設定</h1>${demo()}<div style="margin-bottom:16px">${seg('set', tabs, ui.set, 'fit')}</div>${T[ui.set]()}`;
 };
-function logL() { const a = ui.au, q = (a.q || '').toLowerCase(); return S.log.filter(l => (!a.who || l.who === a.who) && (!a.cat || l.cat === a.cat) && (!q || (l.label + l.d + l.cat).toLowerCase().includes(q))).slice(0, 80).map(l => `<div class="li"><span class="date" style="width:86px">${md(l.t.slice(0, 10))} ${l.t.slice(11)}</span><span class="m"><b>${h(l.label)}</b><span>${h(l.d)}</span></span><span class="r">${h(l.who)}<span>${h(l.cat)}</span></span></div>`).join('') || empty('沒有符合的紀錄', ''); }
+function logL() { const a = ui.au, q = (a.q || '').toLowerCase(); return S.log.filter(l => (!a.who || l.who === a.who) && (!a.cat || l.cat === a.cat) && (!q || (l.label + l.d + l.cat).toLowerCase().includes(q))).slice(0, 80).map(l => `<div class="li"><span class="date" style="width:86px">${md(l.t.slice(0, 10))} ${l.t.slice(11)}</span><span class="m"><b>${h(l.label)}</b><span>${h(l.d)}</span></span><span class="r">${h(l.who)}<span>${h(l.cat)}</span></span>${l.bk && !S[l.bk.l].some(x => x.id === l.bk.x.id) ? `<button type="button" class="btn s" data-a="lrest" data-id="${h(l.id)}">還原</button>` : ''}</div>`).join('') || empty('沒有符合的紀錄', ''); }
 
 /* ---------- 視窗 ---------- */
 const num0 = n => 'NT$ ' + Number(n || 0).toLocaleString('en-US'), framed = (() => { try { return self !== top; } catch (e) { return true; } })();
@@ -1213,7 +1213,7 @@ Object.assign(A, {
 });
 /* ---------- 第三階段：Google 日曆（讀取行程；演出、會議、錄音、行程雙向同步，不寫收款和付款） ---------- */
 const GID = '561575427324-cju3vtq8v2nrkfanvpbvdac6441k3fe5.apps.googleusercontent.com', GSC = 'https://www.googleapis.com/auth/calendar', GAPI = 'https://www.googleapis.com/calendar/v3/';
-const G0 = () => ({ on: false, cals: [], ev: [], act: true, tok: '', exp: 0, from: '', to: '', busy: '', err: '', last: '', old: false, hold: null });
+const G0 = () => ({ on: false, cals: [], ev: [], act: true, tok: '', exp: 0, from: '', to: '', busy: '', err: '', last: '', old: false, hold: null, gone: null });
 let G = G0(), GC = null, gT, gX, gRun = 0, gAgain = false;
 const gK = k => `artswork-g${k}-${auth.currentUser?.uid || ''}`, gSame = () => { const g = gen, t = G.tok; return () => g === gen && ready && G.on && G.tok === t; };
 const gW = () => G.cals.filter(c => c.w), gName = id => G.cals.find(c => c.id === id)?.n || '';
@@ -1296,9 +1296,26 @@ const gCal = id => `calendars/${encodeURIComponent(id)}/events`;
 const gOwn = id => gAll(gCal(id) + '?privateExtendedProperty=hub%3Dartswork&maxResults=2500&timeZone=Asia%2FTaipei');
 /* 標題的開頭字樣被拿掉、或寫回不了的修改，改回工作台的內容；已結案的演出不動 */
 const gDiff = (e, x) => { const c = x.k.startsWith('case:') && K(x.k.slice(5)); return !(c && c.stage === '已結案') && (gNow(e).n !== x.n || gNow(e).w !== gWhen(x)); };
-async function gPlan(id, own) {
+/* 之前同步過、現在 Google 日曆上找不到的：逐筆確認真的被刪除，才從工作台移除 */
+async function gLost(id, own) {
+  const has = new Set(own.map(e => e.extendedProperties.private.key)), W = new Set(gWant().map(x => x.k)), L = [];
+  for (const k of (GC.seen || []).filter(k => !has.has(k) && W.has(k))) { let e = null; try { e = await gf(`${gCal(id)}/${gId(k)}`); } catch (x) { if (![404, 410].includes(x.code)) throw x; } if (!e || e.status === 'cancelled') L.push(k); }
+  return L;
+}
+function gErase(L) {
+  const now = today() + ' ' + new Date().toTimeString().slice(0, 5); let n = 0;
+  for (const k of L) {
+    const t = k.slice(0, k.indexOf(':')), l = { case: 'cases', meet: 'meets', ep: 'eps', cal: 'cal' }[t], x = S[l]?.find(y => y.id === k.slice(t.length + 1)); if (!x || (t === 'case' && x.stage === '已結案')) continue; n++;
+    const g = (label, d, bk) => S.log.unshift({ t: now, who: meName(), cat: LOGC[l], label, d: '在 Google 日曆刪除，' + d, ...(bk ? { bk } : {}) });
+    if (t === 'case') { x.arch = true; g(x.name, '已移到「已刪除」'); }
+    else if (t === 'ep') { g([x.ep, x.topic].filter(Boolean).join(' '), `錄音時間已清空（原本 ${x.rec} ${x.time || ''}）`); x.rec = ''; x.time = ''; }
+    else { g(x.name || x.title || '未命名', '已從工作台刪除', { l, x: copy(x) }); S[l] = S[l].filter(y => y !== x); }
+  }
+  if (n) { persist(); redraw(); toast(`Google 日曆刪除了 ${n} 筆，工作台已經跟著改`); } return n;
+}
+async function gPlan(id, own, lost = []) {
   own = own || await gOwn(id); const O = new Map(own.map(e => [e.extendedProperties.private.key, e])), W = gWant(), KS = new Set(W.map(x => x.k)), P = e => e.extendedProperties.private;
-  const upd = W.filter(x => O.has(x.k) && (P(O.get(x.k)).sig !== gSig(x) || gDiff(O.get(x.k), x))).map(x => [x, O.get(x.k)]), del = own.filter(e => !KS.has(P(e).key)); let add_ = W.filter(x => !O.has(x.k) && x.d >= today()), skip = [];
+  const upd = W.filter(x => O.has(x.k) && (P(O.get(x.k)).sig !== gSig(x) || gDiff(O.get(x.k), x))).map(x => [x, O.get(x.k)]), del = own.filter(e => !KS.has(P(e).key)); let add_ = W.filter(x => !O.has(x.k) && !lost.includes(x.k) && x.d >= today()), skip = [];
   if (add_.length) { /* 日曆上已經有同一天、同名稱的行程（例如 LINE 登錄的）就不重複寫 */
     const z = add_.map(x => x.d).sort().pop(), T = new Set((await gAll(`${gCal(id)}?singleEvents=true&maxResults=2500&timeZone=Asia%2FTaipei&timeMin=${today()}T00:00:00%2B08:00&timeMax=${add(z, 1)}T00:00:00%2B08:00`)).filter(e => e.start && P0(e) !== 'artswork').map(e => (e.start.dateTime || e.start.date).slice(0, 10) + gClean(e.summary)));
     skip = add_.filter(x => T.has(x.d + gClean(x.n))); add_ = add_.filter(x => !skip.includes(x));
@@ -1312,11 +1329,14 @@ async function gSync(force, quiet) {
   const id = GC.cal, same0 = gSame(), same = () => same0() && GC?.on && GC.cal === id; if (!gW().some(c => c.id === id)) { G.err = `這個 Google 帳號不能寫入「${GC.name}」`; return gDraw(); }
   gRun = 1; if (!quiet) { G.busy = '同步中…'; gDraw(); }
   try {
-    await flush(); const own = await gOwn(id); if (!same()) return; if (gPull(own)) await flush(); if (!same()) return; const p = await gPlan(id, own); if (!same()) return;
-    G.hold = !force && p.del.length >= 5 && p.del.length > p.own.length / 2 ? p.del.length : null; /* 一次要移除一大半時先停下來問 */
+    await flush(); const own = await gOwn(id); if (!same()) return; const lost = await gLost(id, own); if (!same()) return; G.gone = force !== 2 && lost.length >= 5 && lost.length > GC.seen.length / 2 ? lost.length : null; /* 一次被刪掉一大半時先停下來問 */
+    const ch = gPull(own) + (G.gone ? 0 : gErase(lost)); if (ch) await flush(); if (!same()) return; const p = await gPlan(id, own, lost); if (!same()) return;
+    G.hold = force !== 1 && p.del.length >= 5 && p.del.length > p.own.length / 2 ? p.del.length : null; /* 一次要移除一大半時先停下來問 */
     for (const x of p.add) { if (!same()) return; try { await gf(gCal(id), { method: 'POST', body: gNew({ id: gId(x.k), ...gBody(x) }) }); } catch (e) { if (e.code !== 409) throw e; await gf(`${gCal(id)}/${gId(x.k)}`, { method: 'PATCH', body: { status: 'confirmed', ...gBody(x) } }); } }
     for (const [x, e] of p.upd) { if (!same()) return; await gf(`${gCal(id)}/${encodeURIComponent(e.id)}`, { method: 'PATCH', body: gBody(x, e) }); }
     if (!G.hold) for (const e of p.del) { if (!same()) return; await gDel(id, e.id); }
+    const dl = new Set(G.hold ? [] : p.del.map(e => e.extendedProperties.private.key)), sn = [...new Set([...own.map(e => e.extendedProperties.private.key).filter(k => !dl.has(k)), ...p.add.map(x => x.k), ...(G.gone ? lost : [])])].sort();
+    if (js(sn) !== js(GC.seen || null)) { GC = { ...GC, seen: sn }; await gSave(GC); }
     G.last = new Date().toTimeString().slice(0, 5); G.err = '';
   } catch (e) { console.warn('gsync', e.code || e); if (same0()) G.err = '同步沒有完成，請按「再同步一次」'; }
   finally { gRun = 0; G.busy = ''; gDraw(); const a = gAgain; gAgain = false; gLater(a ? 4000 : 60000); } /* 連著的時候每分鐘看一次 Google 日曆有沒有改 */
@@ -1333,7 +1353,7 @@ function gcalV() {
   const ck = (i, n, v) => `<button type="button" class="ck" data-a="gcal" data-i="${i}" aria-pressed="${v}"><i>${ic('check')}</i><span style="text-decoration:none;color:inherit">${h(n)}</span></button>`, dot = e => `<i class="dot" style="--c:${C[e.c]};margin:0"></i>`;
   const day = dl.map(e => e.o ? open(e.o, `${dot(e)}<span class="m"><b>${h(e.t)}</b><span>活動日曆・${e.k}${e.time ? '・' + e.time : ''}</span></span>${ic('right')}`) : `<div class="li">${dot(e)}<span class="m"><b>${h(e.t)}</b><span>${h(gName(e.cal))}${e.time ? '・' + e.time : ''}</span></span>${e.w ? `<button type="button" class="btn s" data-a="new" data-v="gev" data-id="${h(e.id)}">編輯</button><button type="button" class="ib f" data-a="gdel" data-id="${h(e.id)}" aria-label="刪除 ${h(e.t)}">${ic('x')}</button>` : ''}</div>`).join('') || empty('這天沒有安排');
   const W = gW(), pick = W.find(c => c.id === (ui.gs || GC?.cal)) || W.find(c => c.n === '藝業合作工作室') || W.find(c => c.p) || W[0];
-  const sync = !isAdm() || !G.on ? '' : `<section class="card an" style="--i:3"><div class="hd"><h2>同步到 Google 日曆</h2></div>${GC?.on ? `<div class="li"><span class="m"><b>${h(GC.name)}</b><span role="status">${h(G.busy || G.err || (G.last ? G.last + ' 已同步' : '—'))}</span></span><button type="button" class="btn s" data-a="gnow" ${G.busy ? 'disabled' : ''}>再同步一次</button></div>${G.hold ? `<div class="li"><span class="m"><b class="alert">有 ${G.hold} 筆要從 Google 日曆移除</b></span><button type="button" class="btn s" data-a="gnow" data-v="1">確認移除</button></div>` : ''}<button type="button" class="btn full" style="margin-top:12px" data-a="gend">停止同步</button>` : pick ? `<label class="sr" for="gs">寫入哪個日曆</label><select class="in" id="gs" data-c="gs">${W.map(c => `<option value="${h(c.id)}" ${c === pick ? 'selected' : ''}>${h(c.n)}</option>`).join('')}</select><button type="button" class="btn k full" style="margin-top:12px" data-a="gpre">預覽</button>` : empty('沒有可以寫入的日曆')}</section>`;
+  const sync = !isAdm() || !G.on ? '' : `<section class="card an" style="--i:3"><div class="hd"><h2>同步到 Google 日曆</h2></div>${GC?.on ? `<div class="li"><span class="m"><b>${h(GC.name)}</b><span role="status">${h(G.busy || G.err || (G.last ? G.last + ' 已同步' : '—'))}</span></span><button type="button" class="btn s" data-a="gnow" ${G.busy ? 'disabled' : ''}>再同步一次</button></div>${G.hold ? `<div class="li"><span class="m"><b class="alert">有 ${G.hold} 筆要從 Google 日曆移除</b></span><button type="button" class="btn s" data-a="gnow" data-v="1">確認移除</button></div>` : ''}${G.gone ? `<div class="li"><span class="m"><b class="alert">有 ${G.gone} 筆在 Google 日曆被刪除</b></span><button type="button" class="btn s" data-a="gnow" data-v="2">工作台也刪除</button></div>` : ''}<button type="button" class="btn full" style="margin-top:12px" data-a="gend">停止同步</button>` : pick ? `<label class="sr" for="gs">寫入哪個日曆</label><select class="in" id="gs" data-c="gs">${W.map(c => `<option value="${h(c.id)}" ${c === pick ? 'selected' : ''}>${h(c.n)}</option>`).join('')}</select><button type="button" class="btn k full" style="margin-top:12px" data-a="gpre">預覽</button>` : empty('沒有可以寫入的日曆')}</section>`;
   return `<div class="two">${monthCard(l)}<div class="col"><section class="card an" data-swap="${ui.cd}" style="--i:1"><div class="hd"><h2>${mdw(ui.cd)}</h2></div>${day}</section><section class="card an" style="--i:2"><div class="hd"><h2>顯示的日曆</h2>${G.on ? '<span class="sp"></span><button type="button" class="btn s" data-a="goff">中斷連接</button>' : ''}</div>${ck('act', '活動日曆', G.act)}${G.cals.map((c, i) => ck(i, c.n, c.on)).join('')}${G.err && !GC?.on ? `<p class="sm alert" role="status">${h(G.err)}</p>` : ''}</section>${sync}${G.on ? '' : `<section class="card an" style="--i:3">${empty(G.old ? 'Google 日曆的連線已到期' : '還沒連接 Google 日曆')}<div style="text-align:center;padding-bottom:16px"><button type="button" class="btn k" data-a="gon">${G.old ? '重新連接' : '連接 Google 日曆'}</button></div></section>`}</div></div>`;
 }
 M.gpre = () => {
@@ -1377,9 +1397,10 @@ Object.assign(A, {
   gdelgo() { const e = G.ev.find(x => x.id === modal?.id); closeM(); if (e) gDo(() => gDel(e.cal, e.gid), '行程已刪除'); },
   async gpre() { const id = $('#gs').value, same = gSame(); ui.gs = id; ui.gp = null; openM('gpre', { cal: id }); let p; try { p = await gPlan(id); } catch (e) { p = { err: 1 }; } if (!same() || modal?.type !== 'gpre') return; ui.gp = p; drawModal(); },
   async gbegin(d, b) { const cal = modal?.cal; if (!cal || ui.real !== '管理員') return; b.disabled = true; const c = { on: true, cal, name: gName(cal) }; try { await gSave(c); } catch (e) { b.disabled = false; return toast('沒有儲存，請再試一次'); } GC = c; gLog(`開始同步到「${c.name}」`); closeM(); gSync(); },
-  gnow(d) { gSync(d.v === '1'); gLoad(); }, gend() { openM('gend'); },
+  gnow(d) { gSync(+d.v || 0); gLoad(); }, gend() { openM('gend'); },
+  lrest(d) { const k = S.log.find(x => x.id === d.id)?.bk; if (!k || S[k.l].some(x => x.id === k.x.id)) return; act('已還原', () => S[k.l].push(copy(k.x))); },
   async gstop(d, b) {
-    const c = { ...GC, on: false }, same = gSame(); b.disabled = true; try { await gSave(c); } catch (e) { b.disabled = false; return toast('沒有儲存，請再試一次'); }
+    const c = { ...GC, on: false, seen: [] }, same = gSame(); b.disabled = true; try { await gSave(c); } catch (e) { b.disabled = false; return toast('沒有儲存，請再試一次'); }
     GC = c; clearTimeout(gT); gLog(`停止同步到「${c.name}」`); closeM(); if (!d.v) return toast('已停止同步'); toast('正在移除…');
     try { while (gRun) await new Promise(z => setTimeout(z, 200)); for (const e of await gOwn(c.cal)) { if (!same()) return; await gDel(c.cal, e.id); } toast('已停止，寫入的行程都移除了'); } catch (e) { toast('有些行程沒有移除，請再試一次'); }
   }
