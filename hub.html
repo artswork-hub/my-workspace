@@ -1211,7 +1211,7 @@ Object.assign(A, {
   appr(d) { const a = by('appr', d.id); act(+d.v ? '已核准，權限先設為檢視' : '已拒絕', () => { S.appr = S.appr.filter(x => x !== a); if (!+d.v) return; const o = S.accts.find(x => x.acc === a.acc); if (o) o.uid = a.id; else S.accts.push({ id: uid(), name: accT(a.acc).split('@')[0], acc: a.acc, role: '檢視', uid: a.id }); }); },
   undo() { if (!snap) return; const b = JSON.stringify(S), l = S.log; S = JSON.parse(snap); S.log = l; snap = null; audit(JSON.parse(b)); persist(); render(); drawModal(); toast('已復原'); }
 });
-/* ---------- 第三階段：Google 日曆（讀取行程；演出、會議、錄音、行程單向寫入，不寫收款和付款） ---------- */
+/* ---------- 第三階段：Google 日曆（讀取行程；演出、會議、錄音、行程雙向同步，不寫收款和付款） ---------- */
 const GID = '561575427324-cju3vtq8v2nrkfanvpbvdac6441k3fe5.apps.googleusercontent.com', GSC = 'https://www.googleapis.com/auth/calendar', GAPI = 'https://www.googleapis.com/calendar/v3/';
 const G0 = () => ({ on: false, cals: [], ev: [], act: true, tok: '', exp: 0, from: '', to: '', busy: '', err: '', last: '', old: false, hold: null });
 let G = G0(), GC = null, gT, gX, gRun = 0, gAgain = false;
@@ -1258,10 +1258,10 @@ async function gLoad() {
   if (!same()) return; G.ev = ev; G.err = bad ? `有 ${bad} 個日曆讀不到` : ''; gDraw();
 }
 
-/* ---- 單向寫入 ---- */
-const gClean = s => String(s || '').replace(/^(活動|會議|錄音|行程|演出)\s*[｜|：:]\s*/, '').replace(/\s+/g, '').toLowerCase(), gTm = t => /^\d\d:\d\d$/.test(t || '') ? t : '';
+/* ---- 雙向同步 ---- */
+const gBare = s => String(s || '').trim().replace(/^(活動|會議|錄音|行程|演出)\s*[｜|：:]\s*/, ''), gClean = s => gBare(s).replace(/\s+/g, '').toLowerCase(), gTm = t => /^\d\d:\d\d$/.test(t || '') ? t : '';
 function gWant() {
-  const L = [], p = (k, d, t, n, loc, c) => /^\d{4}-\d\d-\d\d$/.test(d || '') && L.push({ k, d, t: gTm(t), n, p: loc || '', c });
+  const L = [], p = (k, d, t, n, loc, c) => /^\d{4}-\d\d-\d\d$/.test(d || '') && L.push({ k, d, t: gTm(t), n: n.trim(), p: (loc || '').trim(), c });
   live().forEach(c => p('case:' + c.id, c.date, c.time, '活動｜' + c.name, c.venue, '11'));
   S.meets.forEach(m => p('meet:' + m.id, m.date, m.time, '會議｜' + m.name, m.place, '5'));
   S.eps.forEach(e => !e.arch && p('ep:' + e.id, e.rec, e.time, '錄音｜' + [e.ep, e.topic].filter(Boolean).join(' '), e.place, '10'));
@@ -1276,12 +1276,29 @@ function gTime(d, t, min = 60, days = 1) {
 }
 const gNew = o => ({ ...o, start: JSON.parse(JSON.stringify(o.start, (k, v) => v ?? undefined)), end: JSON.parse(JSON.stringify(o.end, (k, v) => v ?? undefined)) });
 function gBody(x, old) { /* 更新時只送有變的部分，在 Google 日曆上另外加的說明、結束時間和提醒都保留 */
-  return { summary: x.n, location: x.p, extendedProperties: { private: { hub: 'artswork', key: x.k, when: gWhen(x), sig: gSig(x) } }, ...(old ? {} : { colorId: x.c, reminders: { useDefault: false, overrides: [] } }), ...(old && old.when === gWhen(x) ? {} : gTime(x.d, x.t)) };
+  return { summary: x.n, ...(old && x.p && gNow(old).p.startsWith(x.p) ? {} : { location: x.p }), extendedProperties: { private: { hub: 'artswork', key: x.k, when: gWhen(x), sig: gSig(x) } }, ...(old ? {} : { colorId: x.c, reminders: { useDefault: false, overrides: [] } }), ...(old && gNow(old).w === gWhen(x) ? {} : gTime(x.d, x.t)) };
+}
+const gNow = e => ({ w: (e.start?.dateTime || e.start?.date || '').slice(0, 16), n: (e.summary || '').trim(), p: (e.location || '').trim() });
+/* Google 日曆上改過的欄位寫回工作台；同一個欄位兩邊都改過時，以工作台為準 */
+function gPull(own) {
+  const W = new Map(gWant().map(x => [x.k, x])), b = JSON.stringify(S); let n = 0;
+  for (const e of own) {
+    const v = e.extendedProperties.private, x = W.get(v.key); let o; try { o = JSON.parse(v.sig); } catch (z) { continue; } if (!x || !Array.isArray(o)) continue;
+    const [t, id] = [v.key.slice(0, v.key.indexOf(':')), v.key.slice(v.key.indexOf(':') + 1)], r = S[{ case: 'cases', meet: 'meets', ep: 'eps', cal: 'cal' }[t]]?.find(y => y.id === id), g = gNow(e), set = {}; if (!r || (t === 'case' && r.stage === '已結案')) continue;
+    if (g.w && g.w !== o[0] && gWhen(x) === o[0]) Object.assign(set, { [t === 'ep' ? 'rec' : 'date']: g.w.slice(0, 10), time: g.w.slice(11) });
+    const m = gBare(g.n); if (m && g.n !== o[1] && m !== gBare(o[1]) && x.n === o[1]) { if (t !== 'ep') set[t === 'cal' ? 'title' : 'name'] = m; else if (m.startsWith(r.ep) && m.slice(r.ep.length).trim()) set.topic = m.slice(r.ep.length).trim(); }
+    if (t !== 'cal' && g.p !== o[2] && x.p === o[2] && !(o[2] && g.p.startsWith(o[2]))) set[t === 'case' ? 'venue' : 'place'] = g.p; /* 只是補上完整地址時，工作台的場地名稱不變 */
+    if (Object.keys(set).length) { Object.assign(r, set); n++; }
+  }
+  if (n) { audit(JSON.parse(b)); persist(); redraw(); } return n;
 }
 const gCal = id => `calendars/${encodeURIComponent(id)}/events`;
-async function gPlan(id) {
-  const own = await gAll(gCal(id) + '?privateExtendedProperty=hub%3Dartswork&maxResults=2500'), O = new Map(own.map(e => [e.extendedProperties.private.key, e])), W = gWant(), K = new Set(W.map(x => x.k)), P = e => e.extendedProperties.private;
-  const upd = W.filter(x => O.has(x.k) && P(O.get(x.k)).sig !== gSig(x)).map(x => [x, O.get(x.k)]), del = own.filter(e => !K.has(P(e).key)); let add_ = W.filter(x => !O.has(x.k) && x.d >= today()), skip = [];
+const gOwn = id => gAll(gCal(id) + '?privateExtendedProperty=hub%3Dartswork&maxResults=2500&timeZone=Asia%2FTaipei');
+/* 標題的開頭字樣被拿掉、或寫回不了的修改，改回工作台的內容；已結案的演出不動 */
+const gDiff = (e, x) => { const c = x.k.startsWith('case:') && K(x.k.slice(5)); return !(c && c.stage === '已結案') && (gNow(e).n !== x.n || gNow(e).w !== gWhen(x)); };
+async function gPlan(id, own) {
+  own = own || await gOwn(id); const O = new Map(own.map(e => [e.extendedProperties.private.key, e])), W = gWant(), KS = new Set(W.map(x => x.k)), P = e => e.extendedProperties.private;
+  const upd = W.filter(x => O.has(x.k) && (P(O.get(x.k)).sig !== gSig(x) || gDiff(O.get(x.k), x))).map(x => [x, O.get(x.k)]), del = own.filter(e => !KS.has(P(e).key)); let add_ = W.filter(x => !O.has(x.k) && x.d >= today()), skip = [];
   if (add_.length) { /* 日曆上已經有同一天、同名稱的行程（例如 LINE 登錄的）就不重複寫 */
     const z = add_.map(x => x.d).sort().pop(), T = new Set((await gAll(`${gCal(id)}?singleEvents=true&maxResults=2500&timeZone=Asia%2FTaipei&timeMin=${today()}T00:00:00%2B08:00&timeMax=${add(z, 1)}T00:00:00%2B08:00`)).filter(e => e.start && P0(e) !== 'artswork').map(e => (e.start.dateTime || e.start.date).slice(0, 10) + gClean(e.summary)));
     skip = add_.filter(x => T.has(x.d + gClean(x.n))); add_ = add_.filter(x => !skip.includes(x));
@@ -1289,20 +1306,20 @@ async function gPlan(id) {
   return { own, add: add_, upd, del, skip };
 }
 const P0 = e => e.extendedProperties?.private?.hub;
-function gLater(ms = 4000) { clearTimeout(gT); if (ready && G.on && GC?.on && ui.real === '管理員') gT = setTimeout(() => gSync(), ms); }
-async function gSync(force) {
+function gLater(ms = 4000) { clearTimeout(gT); if (ready && G.on && GC?.on && ui.real === '管理員') gT = setTimeout(() => gSync(false, true), ms); }
+async function gSync(force, quiet) {
   if (!ready || !G.on || !GC?.on || ui.real !== '管理員') return; if (gRun) { gAgain = true; return; }
   const id = GC.cal, same0 = gSame(), same = () => same0() && GC?.on && GC.cal === id; if (!gW().some(c => c.id === id)) { G.err = `這個 Google 帳號不能寫入「${GC.name}」`; return gDraw(); }
-  gRun = 1; G.busy = '同步中…'; gDraw();
+  gRun = 1; if (!quiet) { G.busy = '同步中…'; gDraw(); }
   try {
-    await flush(); const p = await gPlan(id); if (!same()) return;
+    await flush(); const own = await gOwn(id); if (!same()) return; if (gPull(own)) await flush(); if (!same()) return; const p = await gPlan(id, own); if (!same()) return;
     G.hold = !force && p.del.length >= 5 && p.del.length > p.own.length / 2 ? p.del.length : null; /* 一次要移除一大半時先停下來問 */
     for (const x of p.add) { if (!same()) return; try { await gf(gCal(id), { method: 'POST', body: gNew({ id: gId(x.k), ...gBody(x) }) }); } catch (e) { if (e.code !== 409) throw e; await gf(`${gCal(id)}/${gId(x.k)}`, { method: 'PATCH', body: { status: 'confirmed', ...gBody(x) } }); } }
-    for (const [x, e] of p.upd) { if (!same()) return; await gf(`${gCal(id)}/${encodeURIComponent(e.id)}`, { method: 'PATCH', body: gBody(x, e.extendedProperties.private) }); }
+    for (const [x, e] of p.upd) { if (!same()) return; await gf(`${gCal(id)}/${encodeURIComponent(e.id)}`, { method: 'PATCH', body: gBody(x, e) }); }
     if (!G.hold) for (const e of p.del) { if (!same()) return; await gDel(id, e.id); }
     G.last = new Date().toTimeString().slice(0, 5); G.err = '';
   } catch (e) { console.warn('gsync', e.code || e); if (same0()) G.err = '同步沒有完成，請按「再同步一次」'; }
-  finally { gRun = 0; G.busy = ''; gDraw(); if (gAgain) { gAgain = false; gLater(); } }
+  finally { gRun = 0; G.busy = ''; gDraw(); const a = gAgain; gAgain = false; gLater(a ? 4000 : 60000); } /* 連著的時候每分鐘看一次 Google 日曆有沒有改 */
 }
 const gDel = (id, e) => gf(`${gCal(id)}/${encodeURIComponent(e)}`, { method: 'DELETE' }).catch(x => { if (![404, 410].includes(x.code)) throw x; });
 const gSave = c => col('rules').doc('_gcal').set({ ...c, _o: 0 });
@@ -1360,13 +1377,14 @@ Object.assign(A, {
   gdelgo() { const e = G.ev.find(x => x.id === modal?.id); closeM(); if (e) gDo(() => gDel(e.cal, e.gid), '行程已刪除'); },
   async gpre() { const id = $('#gs').value, same = gSame(); ui.gs = id; ui.gp = null; openM('gpre', { cal: id }); let p; try { p = await gPlan(id); } catch (e) { p = { err: 1 }; } if (!same() || modal?.type !== 'gpre') return; ui.gp = p; drawModal(); },
   async gbegin(d, b) { const cal = modal?.cal; if (!cal || ui.real !== '管理員') return; b.disabled = true; const c = { on: true, cal, name: gName(cal) }; try { await gSave(c); } catch (e) { b.disabled = false; return toast('沒有儲存，請再試一次'); } GC = c; gLog(`開始同步到「${c.name}」`); closeM(); gSync(); },
-  gnow(d) { gSync(d.v === '1'); }, gend() { openM('gend'); },
+  gnow(d) { gSync(d.v === '1'); gLoad(); }, gend() { openM('gend'); },
   async gstop(d, b) {
     const c = { ...GC, on: false }, same = gSame(); b.disabled = true; try { await gSave(c); } catch (e) { b.disabled = false; return toast('沒有儲存，請再試一次'); }
     GC = c; clearTimeout(gT); gLog(`停止同步到「${c.name}」`); closeM(); if (!d.v) return toast('已停止同步'); toast('正在移除…');
-    try { while (gRun) await new Promise(z => setTimeout(z, 200)); for (const e of await gAll(gCal(c.cal) + '?privateExtendedProperty=hub%3Dartswork&maxResults=2500')) { if (!same()) return; await gDel(c.cal, e.id); } toast('已停止，寫入的行程都移除了'); } catch (e) { toast('有些行程沒有移除，請再試一次'); }
+    try { while (gRun) await new Promise(z => setTimeout(z, 200)); for (const e of await gOwn(c.cal)) { if (!same()) return; await gDel(c.cal, e.id); } toast('已停止，寫入的行程都移除了'); } catch (e) { toast('有些行程沒有移除，請再試一次'); }
   }
 });
+addEventListener('visibilitychange', () => { if (!document.hidden && ready && G.on) { gLoad(); gLater(800); } });
 document.addEventListener('change', e => { if (e.target.dataset.c === 'gs') ui.gs = e.target.value; });
 
 
