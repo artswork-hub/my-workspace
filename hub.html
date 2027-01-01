@@ -318,6 +318,7 @@ footer label{display:inline-flex;align-items:center;gap:8px}
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 {
 'use strict';
@@ -639,7 +640,7 @@ function nav(full) {
   return full ? `<div class="nl">${L.slice(0, -1).join('')}</div><div class="nf">${L[L.length - 1]}<button type="button" class="lo" data-a="logout">登出</button></div>` : L.join('') + `<button type="button" class="nav" data-a="more" ${tb.includes(cv) ? '' : 'aria-current="page"'}>${ic('more')}更多</button>`;
 }
 function render(enter) {
-  anim = !!enter; if (!may(ui.view)) ui.view = 'home'; document.body.classList.toggle('viewer', !canW()); document.body.classList.toggle('noadd', ['home', 'mine', 'box', 'month', 'archive', 'settings'].includes(ui.view) || (ui.view === 'calendar' && (!S.g.on || ui.calt !== 'Google 行程'))); $('#nav').innerHTML = nav(true); $('#tabs').innerHTML = nav(false);
+  anim = !!enter; if (!may(ui.view)) ui.view = 'home'; document.body.classList.toggle('viewer', !canW()); document.body.classList.toggle('noadd', ['home', 'mine', 'box', 'month', 'archive', 'settings'].includes(ui.view) || (ui.view === 'calendar' && (!G.on || ui.calt !== 'Google 行程'))); $('#nav').innerHTML = nav(true); $('#tabs').innerHTML = nav(false);
   const bx = $('.board')?.scrollLeft || 0, m = $('#main'); m.innerHTML = V[ui.view](); m.className = enter ? 'enter' : ''; if (bx && !enter && $('.board')) $('.board').scrollLeft = bx;
   const s = $('[data-swap]', m), k = ui.view + (s?.dataset.swap || ''); if (s && !enter && k !== swapK) s.classList.add('swap'); swapK = k;
   thumbs(m); if (!canW()) $$('[data-c=fld],[data-c=mst]', m).forEach(x => x.disabled = true);
@@ -713,7 +714,7 @@ document.addEventListener('submit', e => {
     const v = readForm(e.target), er = {}; modal.val = { ...modal.val, ...v };
     modal.fields.forEach(x => { if (x.r && !v[x.k]) er[x.k] = '這欄要填'; else if (x.n && v[x.k] && !/^\d+$/.test(v[x.k])) er[x.k] = '請填數字'; else if (x.max !== undefined && +v[x.k] > x.max) er[x.k] = '訂金不能超過報價合計'; });
     if (Object.keys(er).length) { modal.err = er; drawModal(); $('[aria-invalid=true]', dlg)?.focus(); return; }
-    const b = JSON.stringify(S), r = modal.save(v); audit(JSON.parse(b)); snap = b; persist(); if (r.open) { openM(r.open, { id: r.id, tab: r.tab }); render(); } else closeM(); toast(r.msg || '已儲存', true);
+    const b = JSON.stringify(S), r = modal.save(v); audit(JSON.parse(b)); snap = b; persist(); if (r.open) { openM(r.open, { id: r.id, tab: r.tab }); render(); } else closeM(); toast(r.msg || '已儲存', !r.nu);
   }
 });
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.body.classList.contains('out')) openM('find'); } });
@@ -829,12 +830,6 @@ V.activity = () => {
 /* 活動日曆沒有右側面板：點有行程的日期，用視窗看當天內容 */
 M.day = () => sheet(mdw(ui.cd), events().filter(e => e.date === ui.cd).map(evRow).join('') || empty('這天沒有安排', ''), 480);
 const cd0 = A.cd; A.cd = (d, b) => { cd0(d, b); if (ui.view === 'activity' && events().some(e => e.date === ui.cd)) openM('day'); };
-function gcalV() {
-  /* 活動日曆的內容直接從 events() 即時帶入，不另存一份，所以改期、改名、刪除都會跟著變 */
-  const g = S.g, on = g.on ? g.cals.filter(c => c.on).map(c => c.n) : [], l = [...g.ev.filter(e => on.includes(e.cal)).map(e => ({ ...e, t: e.label, c: 'gray' })), ...(g.act === false ? [] : events())].sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99'))), dl = l.filter(e => e.date === ui.cd);
-  const ck = (i, n, v) => `<button type="button" class="ck" data-a="gcal" data-i="${i}" aria-pressed="${v}"><i>${ic('check')}</i><span style="text-decoration:none;color:inherit">${h(n)}</span></button>`, dot = e => `<i class="dot" style="--c:${C[e.c]};margin:0"></i>`;
-  return `<div class="two">${monthCard(l)}<div class="col"><section class="card an" data-swap="${ui.cd}" style="--i:1"><div class="hd"><h2>${mdw(ui.cd)}</h2></div>${dl.map(e => e.o ? open(e.o, `${dot(e)}<span class="m"><b>${h(e.t)}</b><span>活動日曆・${e.k}${e.time ? '・' + e.time : ''}</span></span>${ic('right')}`) : `<div class="li">${dot(e)}<span class="m"><b>${h(e.t)}</b><span>${h(e.cal)}</span></span><button type="button" class="btn s" data-a="new" data-v="gev" data-id="${e.id}">編輯</button><button type="button" class="ib f" data-a="gdel" data-id="${e.id}" aria-label="刪除 ${h(e.t)}">${ic('x')}</button></div>`).join('') || empty('這天沒有安排', g.on ? '按「新增」可以加行程。' : '')}</section><section class="card an" style="--i:2"><div class="hd"><h2>顯示的日曆</h2>${g.on ? '<span class="sp"></span><button type="button" class="btn s" data-a="gon">中斷連接</button>' : ''}</div>${ck('act', '活動日曆', g.act !== false)}${g.on ? g.cals.map((c, i) => ck(i, c.n, c.on)).join('') : ''}</section>${g.on ? '' : `<section class="card an" style="--i:3">${empty('還沒連接 Google 日曆')}</section>`}</div></div>`;
-}
 function rulesV() {
   const r = S.rules.find(x => x.id === ui.rule) || S.rules[0];
   return `<section class="card an" style="max-width:860px"><div class="hd"><label class="sr" for="rule">範本</label><select class="in mini" id="rule" data-c="rule">${S.rules.map(x => `<option value="${x.id}" ${x === r ? 'selected' : ''}>${h(x.name)}</option>`).join('')}</select><span class="sp"></span><button type="button" class="btn s" data-a="new" data-v="tplr">新增範本</button>${S.rules.length > 1 ? `<button type="button" class="btn s" data-a="tdel" data-id="${r.id}">刪除範本</button>` : ''}</div>${r.items.slice().sort((a, b) => a.n - b.n).map(i => `<div class="li"><span class="date" style="width:76px">${i.n === 0 ? '當天' : i.n < 0 ? `前 ${-i.n} 天` : `後 ${i.n} 天`}</span><span class="m"><b>${h(i.t)}</b></span><button type="button" class="btn s" data-a="new" data-v="ruleit" data-id="${i.id}">編輯</button><button type="button" class="ib f" data-a="idel" data-id="${i.id}" aria-label="刪除 ${h(i.t)}">${ic('x')}</button></div>`).join('') || empty('這個範本還沒有規則', '')}<button type="button" class="btn full" style="margin-top:14px" data-a="new" data-v="ruleit">${ic('plus')}新增規則</button></section>`;
@@ -894,7 +889,7 @@ V.vendors = () => {
   return `<h1>合作廠商聯絡簿</h1>${demo()}${bar2(seg('con', cats, ui.con, 'fit'), '')}<section class="card an">${l.map(c => { const v = vstat(c.name), w = S.dq.some(q => q.vid === c.id); return open('con:' + c.id, `<span class="m"><b>${h(c.name)}</b><span>${h([c.who, c.how].filter(Boolean).join('・') || '還沒有窗口')}${is(c) === '場地' ? `・合作 ${v[0]} 次${v[1] ? '，最近 ' + md(v[1]) : ''}` : c.note ? '・' + h(c.note) : ''}</span></span>${w ? pill('待審核刪除', 'pink') : ''}${c.on === false ? pill('已停用') : ''}${pill(c.cat)}${ic('right')}`); }).join('') || empty('還沒有資料', '按「新增」建立。')}</section>`;
 };
 V.settings = () => {
-  const me = S.accts.find(a => a.name === meName()), T = { 我的帳號: () => `<section class="card an"><div class="hd"><h2>我的帳號</h2></div>${kv([['顯示名稱', h(meName())], ['權限', h(ui.role)], ['帳號', h(accT(me?.acc || ui.mail) || '—')]])}</section>`, 顯示: () => `<section class="card an"><div class="hd"><h2>顯示</h2></div><div class="li"><span class="m"><b>動態效果</b></span><button type="button" class="btn" id="mo" data-a="mo">${motion ? '關閉動態效果' : '開啟動態效果'}</button></div>${[['off', '顯示已停用']].map(([k, t]) => `<div class="li"><span class="m"><b>${t}</b></span><button type="button" class="btn" id="sw-${k}" data-a="sw" data-v="${k}" aria-pressed="${ui[k]}">${ui[k] ? '關閉' : '開啟'}</button></div>`).join('')}${ui.real === '管理員' && isAdm() ? `<div class="li"><span class="m"><b>複製舊工作台資料</b></span><button type="button" class="btn" id="imp" data-a="imp">預覽</button></div>` : ''}${ui.real === '管理員' ? `<div class="li"><span class="m"><b>測試身份</b></span><select class="in mini" id="role" data-c="role" aria-label="測試身份">${['管理員', '製作人', '檢視'].map(r => `<option ${r === ui.role ? 'selected' : ''}>${r}</option>`).join('')}</select></div>` : ''}</section>`, 帳號: () => `<section class="card an"><div class="hd"><h2>帳號與製作人</h2><span class="sp"></span><button type="button" class="btn k" data-a="new" data-v="acct">${ic('plus')}新增帳號</button></div><div class="li"><span class="m"><b>${OWNN}（我）</b><span>${h(accT(ui.mail))}</span></span>${pill('管理員', 'purple')}</div>${S.accts.map(a => `<div class="li acr"><button type="button" class="m" data-a="new" data-v="acct" data-id="${a.id}"><b>${h(a.name)}</b><span>${h(accT(a.acc) || '還沒填帳號')}</span></button>${sel('accts', a.id, 'role', ['製作人', '檢視'], a.role, a.name + ' 權限')}${a.acc && !a.acc.endsWith(OLDMAIL) ? `<button type="button" class="btn s" data-a="rpw" data-id="${a.id}">寄重設信</button>` : ''}<button type="button" class="btn s" data-a="adel" data-id="${a.id}">移除</button></div>`).join('')}</section>`,
+  const me = S.accts.find(a => a.name === meName()), T = { 我的帳號: () => `<section class="card an"><div class="hd"><h2>我的帳號</h2></div>${kv([['顯示名稱', h(meName())], ['權限', h(ui.role)], ['帳號', h(accT(me?.acc || ui.mail) || '—')]])}</section>`, 顯示: () => `<section class="card an"><div class="hd"><h2>顯示</h2></div><div class="li"><span class="m"><b>動態效果</b></span><button type="button" class="btn" id="mo" data-a="mo">${motion ? '關閉動態效果' : '開啟動態效果'}</button></div>${[['off', '顯示已停用']].map(([k, t]) => `<div class="li"><span class="m"><b>${t}</b></span><button type="button" class="btn" id="sw-${k}" data-a="sw" data-v="${k}" aria-pressed="${ui[k]}">${ui[k] ? '關閉' : '開啟'}</button></div>`).join('')}${ui.real === '管理員' ? `<div class="li"><span class="m"><b>測試身份</b></span><select class="in mini" id="role" data-c="role" aria-label="測試身份">${['管理員', '製作人', '檢視'].map(r => `<option ${r === ui.role ? 'selected' : ''}>${r}</option>`).join('')}</select></div>` : ''}</section>`, 帳號: () => `<section class="card an"><div class="hd"><h2>帳號與製作人</h2><span class="sp"></span><button type="button" class="btn k" data-a="new" data-v="acct">${ic('plus')}新增帳號</button></div><div class="li"><span class="m"><b>${OWNN}（我）</b><span>${h(accT(ui.mail))}</span></span>${pill('管理員', 'purple')}</div>${S.accts.map(a => `<div class="li acr"><button type="button" class="m" data-a="new" data-v="acct" data-id="${a.id}"><b>${h(a.name)}</b><span>${h(accT(a.acc) || '還沒填帳號')}</span></button>${sel('accts', a.id, 'role', ['製作人', '檢視'], a.role, a.name + ' 權限')}${a.acc && !a.acc.endsWith(OLDMAIL) ? `<button type="button" class="btn s" data-a="rpw" data-id="${a.id}">寄重設信</button>` : ''}<button type="button" class="btn s" data-a="adel" data-id="${a.id}">移除</button></div>`).join('')}</section>`,
     審核: () => `<section class="card an" style="margin-bottom:16px"><div class="hd"><h2>帳號審核</h2></div>${S.appr.map(a => `<div class="li"><span class="m"><b>${h(accT(a.acc))}</b><span>${md(a.at)} 註冊</span></span><button type="button" class="btn s" data-a="appr" data-id="${a.id}" data-v="0">拒絕</button><button type="button" class="btn k s" data-a="appr" data-id="${a.id}" data-v="1">核准</button></div>`).join('') || empty('沒有待審核的帳號', '')}</section><section class="card an" style="--i:1"><div class="hd"><h2>刪除申請</h2></div>${S.dq.map(q => `<div class="li"><span class="m"><b>刪除「${h(q.name)}」</b><span>${h(q.by)}・${md(q.at)} 申請</span></span><button type="button" class="btn s" data-a="dq" data-id="${q.id}" data-v="0">拒絕</button><button type="button" class="btn k s" data-a="dq" data-id="${q.id}" data-v="1">核准</button></div>`).join('') || empty('沒有刪除申請', '製作人要刪除廠商時會送到這裡。')}</section>`,
     修改紀錄: () => { const u = k => [...new Set(S.log.map(l => l[k]))]; return `<section class="card an"><div class="flt" style="margin-bottom:8px"><label class="sr" for="au-q">搜尋紀錄</label><input class="in mini" id="au-q" data-c="au" data-k="q" placeholder="搜尋內容" value="${h(ui.au.q || '')}">${[['who', '全部帳號'], ['cat', '全部類別']].map(([k, t]) => `<select class="in mini" id="au-${k}" data-c="au" data-k="${k}" aria-label="${t}"><option value="">${t}</option>${u(k).map(x => `<option ${x === ui.au[k] ? 'selected' : ''}>${h(x)}</option>`).join('')}</select>`).join('')}</div><div id="aul">${logL()}</div></section>`; },
     每日一句: () => { const cs = [...new Set(S.quotes.map(q => q.cat).filter(Boolean))], l = S.quotes.filter(q => !ui.qc || q.cat === ui.qc); return `<section class="card an"><div class="hd"><h2>每日一句</h2><select class="in mini" id="qc" data-c="qc" aria-label="分類"><option value="">全部分類</option>${cs.map(c => `<option ${c === ui.qc ? 'selected' : ''}>${h(c)}</option>`).join('')}</select><span class="sp"></span><button type="button" class="btn k" data-a="new" data-v="quote">${ic('plus')}新增句子</button></div><div data-sort="quotes">${l.map(q => `<div class="dr" data-id="${q.id}"><button type="button" class="grip" aria-label="拖曳排序，也可以按上下鍵">${ic('grip')}</button><div class="li"><span class="m"><b>${h(q.text)}</b><span>${h([q.who, q.cat].filter(Boolean).join('・'))}</span></span><button type="button" class="btn s" data-a="new" data-v="quote" data-id="${q.id}">編輯</button><button type="button" class="ib f" data-a="qtdel" data-id="${q.id}" aria-label="刪除句子">${ic('x')}</button></div></div>`).join('') || empty('還沒有句子', '')}</div></section>`; } };
@@ -948,7 +943,7 @@ Object.assign(NEW, {
   calev: withId((id, o) => form(id ? '編輯行程' : '新增行程', [{ k: 'title', l: '行程名稱', r: 1, w: 1, p: '例：排練' }, { k: 'date', l: '日期', t: 'date', r: 1 }, { k: 'time', l: '時間', t: 'time' }, { k: 'note', l: '備註', t: 'area', w: 1 }], id ? { ...by('cal', id) } : { date: o.date || today() }, v => { put('cal', id, v); return { msg: '行程已儲存' }; })),
   series: withId(id => form(id ? '編輯排班活動' : '新增排班活動', [{ k: 'name', l: '名稱', r: 1, w: 1, p: '例：週末夜｜高雄' }, { k: 'county', l: '城市', t: 'select', o: ['', ...COUNTY].map(x => [x, x || '—']) }, { k: 'sch', l: '頻率', p: '例：每週五' }, { k: 'nd', l: '要排什麼', t: 'checks', w: 1, o: ['要主持', '要演員'] }], id ? { ...by('series', id), nd: [by('series', id).host && '要主持', by('series', id).cast && '要演員'].filter(Boolean) } : { nd: ['要主持', '要演員'] }, v => { const { nd, ...o } = v; put('series', id, { ...o, host: nd.includes('要主持'), cast: nd.includes('要演員') }); return { msg: '活動已儲存' }; })),
   sess: withId(se => { const s = by('series', se); form('新增場次：' + s.name, [{ k: 'date', l: '日期', t: 'date', r: 1 }, { k: 'type', l: '演出類型', t: 'select', o: TYPES }, ...(s.cast ? [{ k: 'need', l: '需要演員組數', t: 'num', n: 1 }] : []), ...(s.host ? [{ k: 'nh', l: '需要主持人數', t: 'num', n: 1 }, { k: 'hosts', l: '主持人', p: '多位請用頓號分隔', w: 1 }] : []), ...(s.cast ? [{ k: 'cast', l: '演員', p: '多位請用頓號分隔', w: 1 }] : []), { k: 'note', l: '備註', w: 1 }], { type: TYPES[0], need: 4, nh: 1, date: today() }, v => { const sp = x => (x || '').split(/[,，、]/).map(y => y.trim()).filter(Boolean); S.sess.push({ id: uid(), se, date: v.date, type: v.type, hosts: sp(v.hosts), cast: sp(v.cast), need: Math.max(1, +v.need || 4), nh: Math.max(1, +v.nh || 1), note: v.note }); if (ui.rr === '本月' && v.date.slice(0, 7) !== today().slice(0, 7) || ui.rr === '自訂時間') ui.rr = '全部'; return { msg: '場次已新增' }; }); }),
-  gev: withId(id => { const e = S.g.ev.find(x => x.id === id); form(e ? '編輯行程' : '新增行程', [{ k: 'label', l: e ? '行程名稱' : '行程或活動名稱', r: 1, w: 1 }, { k: 'date', l: e ? '日期' : '日期（套範本時填活動當天）', t: 'date', r: 1 }, { k: 'cal', l: '日曆', t: 'select', o: S.g.cals.map(c => c.n) }, ...(e ? [] : [{ k: 'tp', l: '規則範本', t: 'select', w: 1, o: [['', '不套用範本'], ...S.rules.map(r => [r.id, `${r.name}（一次排 ${r.items.length} 筆）`])] }])], e ? { ...e } : { date: ui.cd, cal: S.g.cals[0].n }, v => { if (e) { Object.assign(S.g.ev.find(x => x.id === id), v); return { msg: '行程已儲存' }; } const r = S.rules.find(x => x.id === v.tp), L = r ? r.items.map(i => [add(v.date, i.n), `${v.label}｜${i.t}`]) : [[v.date, v.label]]; L.forEach(x => S.g.ev.push({ id: uid(), date: x[0], label: x[1], cal: v.cal })); S.g.cals.find(c => c.n === v.cal).on = true; return { msg: `已加入 ${L.length} 筆行程` }; }); }),
+
   tplr: () => form('新增規則範本', [{ k: 'name', l: '範本名稱', r: 1, w: 1 }], {}, v => { const r = { id: uid(), name: v.name, items: [] }; S.rules.push(r); ui.rule = r.id; return { msg: '範本已新增' }; }),
   ruleit: withId(id => { const R = () => S.rules.find(x => x.id === ui.rule) || S.rules[0], i = R().items.find(x => x.id === id); form(i ? '編輯規則' : '新增規則', [{ k: 'dir', l: '時間', t: 'select', o: ['活動前', '活動當天', '活動後'] }, { k: 'd', l: '天數', t: 'num', n: 1, p: '當天可以不填' }, { k: 't', l: '要做的事', r: 1, w: 1, p: '例：報名貼文上線' }], i ? { dir: i.n < 0 ? '活動前' : i.n ? '活動後' : '活動當天', d: Math.abs(i.n) || '', t: i.t } : { dir: '活動前', d: 7 }, v => { const n = v.dir === '活動當天' ? 0 : (+v.d || 0) * (v.dir === '活動前' ? -1 : 1), o = { n, t: v.t }; if (i) Object.assign(R().items.find(x => x.id === id), o); else R().items.push({ id: uid(), ...o }); return { msg: '規則已儲存' }; }); }),
   acct: withId(id => { const o = id && by('accts', id).name; form(id ? '編輯帳號' : '新增帳號', [{ k: 'name', l: '顯示名稱', r: 1, w: 1 }, { k: 'acc', l: '帳號（Email，選填）', w: 1 }, { k: 'role', l: '權限', t: 'select', w: 1, o: ['檢視', '製作人'] }], id ? { ...by('accts', id) } : { role: '檢視' }, v => { v.acc = accN(v.acc); if (v.acc && (v.acc === OWNER || S.accts.some(x => x.acc === v.acc && x.id !== id))) return { msg: '沒有儲存：這個帳號已經在名單裡' }; if (id && by('accts', id).acc !== v.acc) v.uid = ''; put('accts', id, v); if (o && o !== v.name) S.cases.forEach(c => { if (c.prod === o) c.prod = v.name; }); return { msg: '帳號已儲存' }; }); }),
@@ -983,8 +978,7 @@ Object.assign(A, {
   zdel(d) { act('活動和底下的場次已刪除', () => { S.series = S.series.filter(x => x.id !== d.id); S.sess = S.sess.filter(x => x.se !== d.id); }); },
   sdel(d) { act('場次已刪除', () => S.sess = S.sess.filter(x => x.id !== d.id)); },
   tdone(d) { const t = by('todos', d.id), on = t.st !== '已完成'; act(on ? '完成了' : '移回待完成', () => t.st = on ? '已完成' : '待完成'); tick(`[data-a=tdone][data-id="${d.id}"]`, on); },
- gcal(d) { const A = d.i === 'act'; act('', () => A ? S.g.act = S.g.act === false : S.g.cals[d.i].on = !S.g.cals[d.i].on); tick(`[data-a=gcal][data-i="${d.i}"]`, A ? S.g.act !== false : S.g.cals[d.i].on); },
-  gdel(d) { act('行程已刪除', () => S.g.ev = S.g.ev.filter(x => x.id !== d.id)); }, idel(d) { act('規則已刪除', () => { const r = S.rules.find(x => x.id === ui.rule) || S.rules[0]; r.items = r.items.filter(x => x.id !== d.id); }); }, tdel(d) { act('範本已刪除', () => S.rules = S.rules.filter(x => x.id !== d.id)); ui.rule = S.rules[0].id; render(); },
+ idel(d) { act('規則已刪除', () => { const r = S.rules.find(x => x.id === ui.rule) || S.rules[0]; r.items = r.items.filter(x => x.id !== d.id); }); }, tdel(d) { act('範本已刪除', () => S.rules = S.rules.filter(x => x.id !== d.id)); ui.rule = S.rules[0].id; render(); },
   'con-on'() { const c = cur(); act(c.on === false ? '已啟用' : '已停用', () => c.on = c.on === false); },
   cdel() { const c = cur(), w = S.dq.find(q => q.vid === c.id); if (isAdm()) act('已刪除', () => { S.cons = S.cons.filter(x => x !== c); S.dq = S.dq.filter(q => q.vid !== c.id); }); else act(w ? '已撤回申請' : '已送出申請，等管理員審核', () => { if (w) S.dq = S.dq.filter(q => q !== w); else S.dq.push({ id: uid(), vid: c.id, name: c.name, by: meName(), at: today() }); }); },
  adel(d) { act('帳號已移除，登入權限一起取消', () => S.accts = S.accts.filter(x => x.id !== d.id)); },
@@ -1087,7 +1081,7 @@ async function flush() {
   catch (e) { console.error(e.code || e); if (g === gen && auth.currentUser) { await load(); toast('剛才的修改沒有存到，已換回最新資料'); } }
   finally { saving--; }
 }
-function plan() { if (!ready) return; clearTimeout(ft); ft = setTimeout(flush, 400); }
+function plan() { if (!ready) return; gLater(5000); clearTimeout(ft); ft = setTimeout(flush, 400); }
 addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 addEventListener('beforeunload', e => { if (ready && saving) e.preventDefault(); });
 
@@ -1111,6 +1105,7 @@ function redraw() {
 function onSnap(l, q) {
   const b = base[l] = base[l] || {}, o = ord[l] = ord[l] || {}; let ch = false, sn = snap ? JSON.parse(snap) : null;
   q.docChanges().forEach(c => {
+    if (l === 'rules' && c.doc.id === '_gcal') { const v = c.type === 'removed' ? null : c.doc.data(); if (js(v) !== js(GC)) { GC = v; ch = true; } return; } /* 同步到哪個 Google 日曆，不是規則範本 */
     const k = c.doc.id, old = b[k], neu = c.type === 'removed' ? null : c.doc.data();
     if (c.type === 'removed' && l === 'log') { delete b[k]; return; }
     if (js(old) === js(neu)) return; ch = true;
@@ -1118,11 +1113,11 @@ function onSnap(l, q) {
     merge(S, l, k, old, neu); if (sn && l !== 'log') merge(sn, l, k, old, neu);
     if (neu) b[k] = neu; else delete b[k];
   });
-  if (!ch) return; if (sn) snap = JSON.stringify(sn);
+  if (!ch) return; gLater(6000); if (sn) snap = JSON.stringify(sn);
   if (l === 'log') S.log.sort((a, z) => (z.n || 0) - (a.n || 0)); else if (l !== 'money') S[l].sort((a, z) => (o[keyOf(l, a)] ?? 9e15) - (o[keyOf(l, z)] ?? 9e15));
   redraw();
 }
-function stop() { gen++; ready = false; clearTimeout(ft); offs.forEach(f => f()); offs = []; base = {}; ord = {}; snap = null; S = empty0(); }
+function stop() { gen++; ready = false; clearTimeout(gT); clearTimeout(gX); G = G0(); GC = null; clearTimeout(ft); offs.forEach(f => f()); offs = []; base = {}; ord = {}; snap = null; S = empty0(); }
 async function load() {
   stop(); const g = gen;
   await Promise.all(LV[ui.real].map(l => new Promise((ok, no) => {
@@ -1142,7 +1137,7 @@ async function load() {
     col('log').where('n', '<', Date.now() - 90 * 864e5).limit(200).get().then(q => { if (q.empty) return; const w = db.batch(); q.forEach(d => w.delete(d.ref)); return w.commit(); }).catch(() => { });
   }
   if (ui.real === '管理員') S.cases.forEach(c => { if (c.prod === '管理員') c.prod = OWNN; });
-  if (ui.real !== '檢視') autoFix(); render();
+  if (ui.real !== '檢視') autoFix(); render(); gInit();
 }
 
 /* ---- 登入 ---- */
@@ -1209,105 +1204,173 @@ document.addEventListener('submit', async e => {
 });
 let hold = false;
 Object.assign(A, {
-  async logout() { if (modal) closeM(); await Promise.race([flush(), new Promise(r => setTimeout(r, 3000))]); await auth.signOut(); scrollTo(0, 0); },
+  async logout() { if (modal) closeM(); gOff(); await Promise.race([flush(), new Promise(r => setTimeout(r, 3000))]); await auth.signOut(); scrollTo(0, 0); },
   async gv(d) { const acc = $('#g-acc')?.value.trim(); if (auth?.currentUser) { turn++; hold = true; await auth.signOut(); hold = false; } gate(d.v, { acc }); $('#gf input')?.focus(); },
   async resend(d, el) { el.disabled = true; try { await auth.currentUser.sendEmailVerification(); el.textContent = '已重寄，請收信'; } catch (e) { el.textContent = errT(e); } },
   async rpw(d) { const a = by('accts', d.id); if (a.acc.endsWith(OLDMAIL)) return toast('這個帳號不是 Email，不能寄重設信'); try { await auth.sendPasswordResetEmail(a.acc); toast(`重設信已寄給 ${a.name}`); } catch (e) { toast('沒有寄出：' + errT(e)); } },
   appr(d) { const a = by('appr', d.id); act(+d.v ? '已核准，權限先設為檢視' : '已拒絕', () => { S.appr = S.appr.filter(x => x !== a); if (!+d.v) return; const o = S.accts.find(x => x.acc === a.acc); if (o) o.uid = a.id; else S.accts.push({ id: uid(), name: accT(a.acc).split('@')[0], acc: a.acc, role: '檢視', uid: a.id }); }); },
   undo() { if (!snap) return; const b = JSON.stringify(S), l = S.log; S = JSON.parse(snap); S.log = l; snap = null; audit(JSON.parse(b)); persist(); render(); drawModal(); toast('已復原'); }
 });
-/* ---------- 第二階段：把舊工作台的資料複製過來（只讀取舊資料，不寫回去） ---------- */
-const N0 = v => Math.max(0, Number(v) || 0), T0 = v => String(v ?? '').trim(), DT = s => { s = T0(s).replace(' ', 'T'); return /^\d{4}-\d\d-\d\d/.test(s) ? [s.slice(0, 10), s.length > 10 ? s.slice(11, 16) : ''] : ['', '']; };
-const uniq = l => { const m = new Map(); (l || []).forEach(x => { if (!x || typeof x !== 'object') return; let id = T0(x.id).replace(/\//g, '_') || 'n' + m.size; if (m.has(id)) { if (js(m.get(id)) === js({ ...x, id })) return; let n = 2; while (m.has(id + '_' + n)) n++; id += '_' + n; } m.set(id, { ...x, id }); }); return [...m.values()]; };
-function convert(d, vend, me) {
-  const o = { cases: [], pays: [], cons: [], meets: [], eps: [], cal: [], series: [], sess: [], todos: [], rules: [], accts: [], dq: [] }, warn = [], W = { st: [], ty: [], cost: 0, exp: 0, paid: 0, arch: 0 };
-  const STG = { 洽談中: '洽談', 籌辦中: '籌辦', 已上架: '上架售票', 準備完成: '演出', 待結帳: '結帳', 已結案: '已結案' }, TF = { 專場: '個人專場', 其他: '其他演出' }, SF = { 待結算: '未結算', 已結算: '已結清' };
-  uniq(d.kgShows).forEach(s => {
-    const b = s.box || {}, arch = !!s.archived; let st = arch ? (s.prevStatus && s.prevStatus !== '已封存' ? s.prevStatus : '洽談中') : s.status || '洽談中', se = SF[b.settle] || b.settle || '未結算'; if (!SETTLE.includes(se)) se = '未結算';
-    if (se === '已結清') st = '已結案'; else if (st === '已結案') { st = '待結帳'; if (!arch) W.st.push(s.name); }
-    const hold = st === '暫緩', kind = 'self', [date, time] = DT(s.date), notes = [T0(s.note)]; let type = TF[s.type] || T0(s.type);
-    if (type && !TYPES.includes(type)) { W.ty.push(s.name); notes.push('原本的演出類型：' + type); type = '其他演出'; }
-    const c = { id: s.id, kind, name: T0(s.name) || '未命名', stage: hold ? '籌辦' : STG[st] || '籌辦', hold, arch, date, time, venue: T0(s.venue), county: T0(s.county) || COUNTY.find(x => T0(s.venue).includes(x)) || '', client: '', type, prod: T0(s.producer), perf: Array.isArray(s.performers) ? s.performers.join('、') : T0(s.performers), price: N0(s.price) || '', cap: N0(s.seats) || '', tq: N0(s.ticketCount) || '', ta: N0(s.onlineAmt) || '', osq: N0(b.onsite) || '', osa: N0(b.onsiteAmt) || '', tst: { 已完售: '完售', 停售: '已結束' }[s.ticketStatus] || T0(s.ticketStatus), dueDate: DT(s.dueDate)[0], settle: se, quote: [], qst: '草稿', dep: '', done: {}, note: '' };
-    if (c.stage === '已結案') c.before = { 已結案: '結帳' }[s.statusBeforeClose] || STG[s.statusBeforeClose] || '結帳';
-    const items = Array.isArray(b.costItems) ? b.costItems : [], left = [];
-    items.forEach((i, n) => {
-      const amt = N0(i.actual), nm = T0(i.name), who = T0(i.payee) || nm || '未填收款人', stt = i.status || (i.paid ? '已付款' : '未付款');
-      if (!amt) { if (nm || T0(i.payee)) { left.push([nm, T0(i.payee)].filter(Boolean).join('／')); W.cost++; } return; }
-      const due = payOf(date), pd = stt === '已付款'; if (pd) W.paid++;
-      o.pays.push({ id: `p_${s.id}_${n}`, case: s.id, proj: '藝業合作', who, cat: CATS.includes(i.cat) ? i.cat : '雜項', amt, due, paid: pd ? (due < today() ? due : today()) : '', part: stt === '部分付款', note: [nm !== who ? nm : '', T0(i.note)].filter(Boolean).join('・') });
-    });
-    if (left.length) notes.push('還沒填實際支出的項目：' + left.join('、'));
-    c.note = notes.filter(Boolean).join('\n'); if (arch) W.arch++; o.cases.push(c);
-  });
-  uniq(vend.length ? vend : d.kgVendors).forEach(v => o.cons.push({ id: v.id, name: T0(v.name) || '未命名', cat: VCAT.includes(v.category) ? v.category : '其他', who: T0(v.contact), how: T0(v.how), note: T0(v.note), on: v.active !== false }));
-  Object.entries(d.kgVenueContacts || {}).forEach(([n, x], i) => { if (!x || !(T0(x.contact) || T0(x.how))) return; const v = o.cons.find(c => c.name === n.trim()); if (v) { v.who = v.who || T0(x.contact); v.how = v.how || T0(x.how); } else o.cons.push({ id: 'vc_' + i, name: n.trim(), cat: '場地租借', who: T0(x.contact), how: T0(x.how), note: '', on: true }); });
-  uniq(d.pcMeetings).forEach(m => { const [date, time] = DT(m.dt); o.meets.push({ id: m.id, name: T0(m.name) || '未命名', type: m.type === '主題會議' || m.type === '外部會議' ? m.type : '內部會議', date, time, place: T0(m.place), people: m.people || [], prep: m.agenda || '', min: m.minutes || '', ok: false, case: '' }); });
-  uniq(d.pcEpisodes).forEach(e => { const [rec, time] = DT(e.recDate), st = { 企劃: '待討論', 腳本: '撰寫腳本中' }[e.status] || e.status; o.eps.push({ id: e.id, ep: T0(e.ep), topic: T0(e.topic), rec, time, st: EPS.includes(st) ? st : '待討論', hosts: e.hosts || [], guest: T0(e.guest), owner: T0(e.owner), place: /^(未定|待定)$/.test(T0(e.place)) ? '' : T0(e.place), script: T0(e.script), pub: T0(e.publishUrl), note: T0(e.note), arch: false }); });
-  uniq(d.kgCalEvents).forEach(e => o.cal.push({ id: e.id, title: T0(e.title) || '未命名', date: DT(e.date)[0], time: T0(e.time), note: T0(e.note) }));
-  uniq(d.kgRosterSeries).forEach(s => o.series.push({ id: s.id, name: T0(s.name) || '未命名', county: T0(s.county), sch: T0(s.schedule), host: s.needHost !== false, cast: s.needCast !== false }));
-  uniq(d.kgRosterSessions).forEach(s => { const date = DT(s.date)[0]; if (date < today()) return W.exp++; o.sess.push({ id: s.id, se: s.seriesId, date, type: TF[s.type] || T0(s.type) || TYPES[0], hosts: s.hosts || [], cast: s.performers || [], need: N0(s.needed) || 4, nh: N0(s.neededHosts) || 1, note: T0(s.note) }); });
-  uniq(d.kgDeleteRequests).forEach(q => { if (q.type === 'vendor' && q.status === 'pending' && o.cons.some(c => c.id === q.vendorId)) o.dq.push({ id: q.id, vid: q.vendorId, name: T0(q.vendorName), by: T0(q.by), at: iso(new Date(q.at || Date.now())) }); });
-  [...new Set(d.kgProducers || [])].forEach((n, i) => { const m = (d.kgProducerMeta || {})[n] || {}, acc = accN(m.email); n = T0(n); if (!n || n === OWNN || acc === OWNER) return; o.accts.push({ id: 'pd_' + i, name: n, acc, role: m.role === '製作人' ? '製作人' : '檢視' }); });
-  const DEMO = ['整理本週工作紀錄', '回覆客戶提案信件', '預約健康檢查', '備份筆電資料'];
-  uniq(me.todos).forEach(t => { if (/^t[1-4]$/.test(t.id) && DEMO.includes(t.label)) return; const p = Number(t.pct) || 0; o.todos.push({ id: 'td_' + t.id, label: T0(t.label) || '未命名', st: t.done || p >= 100 ? '已完成' : p > 0 ? '進行中' : '待完成', body: t.content || '' }); });
-  uniq(me.activityRules).forEach(r => o.rules.push({ id: 'ru_' + r.id, name: T0(r.name) || '未命名', items: (r.items || []).map((x, i) => ({ id: 'i' + i, n: Number(x.offset) || 0, t: T0(x.label) })) }));
-  if (W.st.length) warn.push(`${W.st.length} 場在舊工作台是「已結案」但還沒標「已結清」，會先放在「待結帳」：${W.st.join('、')}`);
-  if (W.ty.length) warn.push(`${W.ty.length} 場的演出類型不在新選單裡，改成「其他演出」，原本的寫進備註：${W.ty.join('、')}`);
-  if (W.cost) warn.push(`${W.cost} 個支出項目沒有填實際支出，不建立付款，名稱寫進演出備註`);
-  if (W.paid) warn.push(`${W.paid} 筆已付款的支出在舊工作台沒有付款日期，付款日先用演出的下個月 15 號（還沒到就用今天）`);
-  if (W.exp) warn.push(`${W.exp} 個已過期的排班場次不複製`);
-  const nd = o.cases.filter(c => !c.date && !c.arch).length; if (nd) warn.push(`${nd} 場還沒有演出日期，會照樣複製`);
-  return { o, warn };
+/* ---------- 第三階段：Google 日曆（讀取行程；演出、會議、錄音、行程單向寫入，不寫收款和付款） ---------- */
+const GID = '561575427324-cju3vtq8v2nrkfanvpbvdac6441k3fe5.apps.googleusercontent.com', GSC = 'https://www.googleapis.com/auth/calendar', GAPI = 'https://www.googleapis.com/calendar/v3/';
+const G0 = () => ({ on: false, cals: [], ev: [], act: true, tok: '', exp: 0, from: '', to: '', busy: '', err: '', last: '', old: false, hold: null });
+let G = G0(), GC = null, gT, gX, gRun = 0, gAgain = false;
+const gK = k => `artswork-g${k}-${auth.currentUser?.uid || ''}`, gSame = () => { const g = gen, t = G.tok; return () => g === gen && ready && G.on && G.tok === t; };
+const gW = () => G.cals.filter(c => c.w), gName = id => G.cals.find(c => c.id === id)?.n || '';
+const gDraw = () => { if (ui.view === 'calendar' && ready) redraw(); };
+
+/* ---- 連線 ---- */
+async function gf(p, o = {}) {
+  for (let n = 0; ; n++) {
+    const tok = G.tok, r = await fetch(GAPI + p, { method: o.method || 'GET', headers: { Authorization: 'Bearer ' + tok, ...(o.body ? { 'Content-Type': 'application/json' } : {}) }, body: o.body && JSON.stringify(o.body) });
+    if (r.ok) return r.status === 204 ? null : r.json();
+    const t = await r.text();
+    if (r.status === 401 && tok === G.tok) { gOff(true); gDraw(); }
+    if (n < 3 && (r.status === 429 || r.status >= 500 || (r.status === 403 && /rateLimit/i.test(t)))) { await new Promise(z => setTimeout(z, 700 * 2 ** n)); continue; }
+    throw { code: r.status };
+  }
 }
-const IMPN = { cons: '合作廠商', meets: '會議', eps: '集數', cal: '活動日曆行程', series: '排班活動', sess: '排班場次', todos: '專案', rules: '規則範本', accts: '帳號', dq: '刪除申請' };
-function tally(src, ids) { /* 筆數和金額；ids 有給就只算這次複製的那些 */
-  const C = src.cases.filter(c => !ids || ids.has(c.id)), L = C.filter(c => !c.arch), A = C.filter(c => c.arch), P = (l, f) => { const s = new Set(l.map(c => c.id)); return sum(src.pays.filter(p => s.has(p.case) && (!ids || p.id.startsWith('p_')) && (!f || f(p)))); }, T = (l, k) => l.reduce((a, c) => a + (+c[k] || 0), 0);
-  return [['演出', L.length + ' 場'], ['線上購票金額', money(T(L, 'ta'))], ['現場購票金額', money(T(L, 'osa'))], ['實際支出', money(P(L))], ['其中還沒付款', money(P(L, p => !p.paid))], ['已封存的演出（放進已刪除）', A.length + ' 場'], ['已封存的票房金額', money(T(A, 'ta') + T(A, 'osa'))], ['已封存的實際支出', money(P(A))]];
+async function gAll(p) { const l = []; let t = ''; do { const r = await gf(p + (t ? '&pageToken=' + encodeURIComponent(t) : '')); l.push(...(r.items || [])); t = r.nextPageToken; } while (t); return l; }
+function gOff(old) { clearTimeout(gT); clearTimeout(gX); try { sessionStorage.removeItem(gK('')); } catch (e) { } const a = G.act; G = G0(); G.act = a; G.old = !!old; }
+async function gUp(tok, exp) {
+  const a = G.act; clearTimeout(gX); G = G0(); G.act = a; G.tok = tok; G.exp = exp; const g = gen;
+  const l = await gAll('users/me/calendarList?maxResults=250'); if (g !== gen || G.tok !== tok) return;
+  let off; try { sessionStorage.setItem(gK(''), JSON.stringify({ tok, exp })); off = JSON.parse(localStorage.getItem(gK('off'))); } catch (e) { }
+  G.cals = l.map(c => ({ id: c.id, n: c.summaryOverride || c.summary || '—', w: ['owner', 'writer'].includes(c.accessRole), p: !!c.primary, on: off ? !off.includes(c.id) : c.selected !== false })); G.on = true;
+  gX = setTimeout(() => { gOff(true); gDraw(); }, Math.max(0, exp - Date.now() - 30000)); gDraw(); await gLoad(); gLater(200);
 }
-/* 直接從舊資料加總，不經過轉換，拿來核對 */
-function tallyOld(d) {
-  const C = uniq(d.kgShows), L = C.filter(s => !s.archived), A = C.filter(s => s.archived), it = s => Array.isArray(s.box?.costItems) ? s.box.costItems : [], T = (l, f) => l.reduce((a, s) => a + N0(f(s)), 0), P = (l, un) => l.reduce((a, s) => a + it(s).reduce((t, i) => t + (un && (i.status || (i.paid ? '已付款' : '')) === '已付款' ? 0 : N0(i.actual)), 0), 0);
-  return [L.length + ' 場', money(T(L, s => s.onlineAmt)), money(T(L, s => s.box?.onsiteAmt)), money(P(L)), money(P(L, true)), A.length + ' 場', money(T(A, s => s.onlineAmt) + T(A, s => s.box?.onsiteAmt)), money(P(A))];
+function gInit() { let s; try { s = JSON.parse(sessionStorage.getItem(gK(''))); } catch (e) { } if (s?.tok && s.exp > Date.now() + 60000) gUp(s.tok, s.exp).catch(() => { gOff(true); gDraw(); }); }
+
+/* ---- 讀取 ---- */
+const gMon = (m, n) => { const x = at(m + '-01'); x.setMonth(x.getMonth() + n); return iso(x).slice(0, 7); };
+const gIn = () => ui.mon >= G.from && ui.mon <= G.to;
+async function gLoad() {
+  const same = gSame(), n = today().slice(0, 7), a = [gMon(n, -1), gMon(ui.mon, -1), G.from || n].sort()[0], b = [gMon(n, 6), gMon(ui.mon, 1), G.to || n].sort()[2]; G.from = a; G.to = b; let bad = 0; const ev = [];
+  await Promise.all(G.cals.filter(c => c.on).map(async c => {
+    try {
+      (await gAll(`calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeZone=Asia%2FTaipei&timeMin=${a}-01T00:00:00%2B08:00&timeMax=${gMon(b, 1)}-01T00:00:00%2B08:00`)).forEach(e => {
+        if (!e.start || e.extendedProperties?.private?.hub === 'artswork') return; /* 這裡寫過去的，畫面直接用活動日曆的內容 */
+        const t = e.start.dateTime || '', s = (t || e.start.date).slice(0, 10), z = t ? (e.end?.dateTime || t).slice(0, 10) : add((e.end?.date || add(s, 1)), -1);
+        for (let d = s, i = 0; d <= z && i < 62; d = add(d, 1), i++) { if (i && t && d === z && (e.end?.dateTime || '').slice(11, 16) === '00:00') break; ev.push({ id: c.id + ' ' + e.id, gid: e.id, cal: c.id, label: e.summary || '（無標題）', date: d, d0: s, time: i ? '' : t.slice(11, 16), w: c.w, raw: { s: e.start, e: e.end } }); }
+      });
+    } catch (e) { bad++; }
+  }));
+  if (!same()) return; G.ev = ev; G.err = bad ? `有 ${bad} 個日曆讀不到` : ''; gDraw();
 }
-const impT = (h0, rows) => `<table class="imp"><tr>${h0.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
-M.imp = () => {
-  const I = ui.imp; if (!I) return sheet('複製舊工作台資料', '<p class="mut" role="status">正在讀取舊資料…</p>', 560);
-  if (I.err) return sheet('複製舊工作台資料', `<p>讀不到舊資料，沒有複製任何內容。請重新整理後再試一次。</p><p class="sm mut">${h(I.err)}</p>`, 560);
-  if (I.res) return sheet('核對結果', `<p style="margin-bottom:10px">${I.ok ? '複製完成，新舊兩邊的筆數和金額一致。' : '有項目對不起來，請截圖給我，先不要修改資料。'}</p>${impT(['項目', '舊工作台', '新工作台'], I.res)}<div class="acts"><button type="button" class="btn k" data-a="close">完成</button></div>`, 620);
-  const { o, warn } = I, O = tallyOld(I.d), dup = Object.keys(o).reduce((a, l) => a + o[l].filter(x => has(l, x)).length, 0);
-  return sheet('複製舊工作台資料', `<p class="mut" style="margin-bottom:10px">按「開始複製」才會寫入，舊工作台不會被修改。</p>${impT(['項目', '舊工作台'], [...tally(o).map((r, i) => [r[0], O[i]]), ...Object.keys(IMPN).filter(k => o[k].length).map(k => [IMPN[k], o[k].length + ' 筆'])])}${dup ? `<p class="warn sm" style="margin-top:10px">有 ${dup} 筆已經在新工作台，不會重複複製，也不會蓋掉。</p>` : ''}${warn.length ? `<h3 style="margin:16px 0 6px">請留意</h3><ul class="impw">${warn.map(w => `<li>${h(w)}</li>`).join('')}</ul>` : ''}<h3 style="margin:16px 0 6px">每場演出的分類</h3>${o.cases.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(c => `<div class="li"><span class="m"><b>${h(c.name)}</b><span>${c.date ? c.date.replace(/-/g, '/') : '—'}・${c.arch ? '已封存' : statusOf(c)}</span></span><select class="in mini" id="impk-${h(c.id)}" data-c="impk" data-id="${h(c.id)}" aria-label="${h(c.name)} 分類"><option value="self" ${c.kind === 'self' ? 'selected' : ''}>自辦活動</option><option value="ext" ${c.kind === 'ext' ? 'selected' : ''}>外部活動</option></select></div>`).join('')}<div class="acts"><button type="button" class="btn" data-a="close">先不要</button><button type="button" class="btn k" data-a="impgo" ${I.busy ? 'disabled' : ''}>${I.busy ? '複製中…' : '開始複製'}</button></div>`, 640);
+
+/* ---- 單向寫入 ---- */
+const gClean = s => String(s || '').replace(/^(活動|會議|錄音|行程|演出)\s*[｜|：:]\s*/, '').replace(/\s+/g, '').toLowerCase(), gTm = t => /^\d\d:\d\d$/.test(t || '') ? t : '';
+function gWant() {
+  const L = [], p = (k, d, t, n, loc, c) => /^\d{4}-\d\d-\d\d$/.test(d || '') && L.push({ k, d, t: gTm(t), n, p: loc || '', c });
+  live().forEach(c => p('case:' + c.id, c.date, c.time, '活動｜' + c.name, c.venue, '11'));
+  S.meets.forEach(m => p('meet:' + m.id, m.date, m.time, '會議｜' + m.name, m.place, '5'));
+  S.eps.forEach(e => !e.arch && p('ep:' + e.id, e.rec, e.time, '錄音｜' + [e.ep, e.topic].filter(Boolean).join(' '), e.place, '10'));
+  S.cal.forEach(x => p('cal:' + x.id, x.date, x.time, '行程｜' + x.title, '', '8'));
+  return L;
+}
+const gWhen = x => x.d + (x.t ? 'T' + x.t : ''), gSig = x => JSON.stringify([gWhen(x), x.n, x.p]).slice(0, 1000), gId = k => 'hub' + [...new TextEncoder().encode(k)].map(b => b.toString(16).padStart(2, '0')).join('');
+function gTime(d, t, min = 60, days = 1) {
+  if (!t) return { start: { date: d, dateTime: null, timeZone: null }, end: { date: add(d, days), dateTime: null, timeZone: null } };
+  const e = new Date(Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8), +t.slice(0, 2), +t.slice(3)) + min * 6e4).toISOString().slice(0, 19), z = { date: null, timeZone: 'Asia/Taipei' };
+  return { start: { dateTime: `${d}T${t}:00`, ...z }, end: { dateTime: e, ...z } };
+}
+const gNew = o => ({ ...o, start: JSON.parse(JSON.stringify(o.start, (k, v) => v ?? undefined)), end: JSON.parse(JSON.stringify(o.end, (k, v) => v ?? undefined)) });
+function gBody(x, old) { /* 更新時只送有變的部分，在 Google 日曆上另外加的說明、結束時間和提醒都保留 */
+  return { summary: x.n, location: x.p, extendedProperties: { private: { hub: 'artswork', key: x.k, when: gWhen(x), sig: gSig(x) } }, ...(old ? {} : { colorId: x.c, reminders: { useDefault: false, overrides: [] } }), ...(old && old.when === gWhen(x) ? {} : gTime(x.d, x.t)) };
+}
+const gCal = id => `calendars/${encodeURIComponent(id)}/events`;
+async function gPlan(id) {
+  const own = await gAll(gCal(id) + '?privateExtendedProperty=hub%3Dartswork&maxResults=2500'), O = new Map(own.map(e => [e.extendedProperties.private.key, e])), W = gWant(), K = new Set(W.map(x => x.k)), P = e => e.extendedProperties.private;
+  const upd = W.filter(x => O.has(x.k) && P(O.get(x.k)).sig !== gSig(x)).map(x => [x, O.get(x.k)]), del = own.filter(e => !K.has(P(e).key)); let add_ = W.filter(x => !O.has(x.k) && x.d >= today()), skip = [];
+  if (add_.length) { /* 日曆上已經有同一天、同名稱的行程（例如 LINE 登錄的）就不重複寫 */
+    const z = add_.map(x => x.d).sort().pop(), T = new Set((await gAll(`${gCal(id)}?singleEvents=true&maxResults=2500&timeZone=Asia%2FTaipei&timeMin=${today()}T00:00:00%2B08:00&timeMax=${add(z, 1)}T00:00:00%2B08:00`)).filter(e => e.start && P0(e) !== 'artswork').map(e => (e.start.dateTime || e.start.date).slice(0, 10) + gClean(e.summary)));
+    skip = add_.filter(x => T.has(x.d + gClean(x.n))); add_ = add_.filter(x => !skip.includes(x));
+  }
+  return { own, add: add_, upd, del, skip };
+}
+const P0 = e => e.extendedProperties?.private?.hub;
+function gLater(ms = 4000) { clearTimeout(gT); if (ready && G.on && GC?.on && ui.real === '管理員') gT = setTimeout(() => gSync(), ms); }
+async function gSync(force) {
+  if (!ready || !G.on || !GC?.on || ui.real !== '管理員') return; if (gRun) { gAgain = true; return; }
+  const id = GC.cal, same0 = gSame(), same = () => same0() && GC?.on && GC.cal === id; if (!gW().some(c => c.id === id)) { G.err = `這個 Google 帳號不能寫入「${GC.name}」`; return gDraw(); }
+  gRun = 1; G.busy = '同步中…'; gDraw();
+  try {
+    await flush(); const p = await gPlan(id); if (!same()) return;
+    G.hold = !force && p.del.length >= 5 && p.del.length > p.own.length / 2 ? p.del.length : null; /* 一次要移除一大半時先停下來問 */
+    for (const x of p.add) { if (!same()) return; try { await gf(gCal(id), { method: 'POST', body: gNew({ id: gId(x.k), ...gBody(x) }) }); } catch (e) { if (e.code !== 409) throw e; await gf(`${gCal(id)}/${gId(x.k)}`, { method: 'PATCH', body: { status: 'confirmed', ...gBody(x) } }); } }
+    for (const [x, e] of p.upd) { if (!same()) return; await gf(`${gCal(id)}/${encodeURIComponent(e.id)}`, { method: 'PATCH', body: gBody(x, e.extendedProperties.private) }); }
+    if (!G.hold) for (const e of p.del) { if (!same()) return; await gDel(id, e.id); }
+    G.last = new Date().toTimeString().slice(0, 5); G.err = '';
+  } catch (e) { console.warn('gsync', e.code || e); if (same0()) G.err = '同步沒有完成，請按「再同步一次」'; }
+  finally { gRun = 0; G.busy = ''; gDraw(); if (gAgain) { gAgain = false; gLater(); } }
+}
+const gDel = (id, e) => gf(`${gCal(id)}/${encodeURIComponent(e)}`, { method: 'DELETE' }).catch(x => { if (![404, 410].includes(x.code)) throw x; });
+const gSave = c => col('rules').doc('_gcal').set({ ...c, _o: 0 });
+const gLog = d => { S.log.unshift({ t: today() + ' ' + new Date().toTimeString().slice(0, 5), who: meName(), cat: '活動日曆', label: 'Google 日曆同步', d }); persist(); };
+
+/* ---- 畫面 ---- */
+function gcalV() {
+  if (G.on && !gIn()) gLoad();
+  const A0 = G.act ? events() : [], dup = new Set(A0.map(e => e.date + gClean(e.t))), on = new Set(G.cals.filter(c => c.on).map(c => c.id));
+  const l = [...G.ev.filter(e => on.has(e.cal) && !dup.has(e.date + gClean(e.label))).map(e => ({ ...e, t: e.label, c: 'gray' })), ...A0].sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99'))), dl = l.filter(e => e.date === ui.cd);
+  const ck = (i, n, v) => `<button type="button" class="ck" data-a="gcal" data-i="${i}" aria-pressed="${v}"><i>${ic('check')}</i><span style="text-decoration:none;color:inherit">${h(n)}</span></button>`, dot = e => `<i class="dot" style="--c:${C[e.c]};margin:0"></i>`;
+  const day = dl.map(e => e.o ? open(e.o, `${dot(e)}<span class="m"><b>${h(e.t)}</b><span>活動日曆・${e.k}${e.time ? '・' + e.time : ''}</span></span>${ic('right')}`) : `<div class="li">${dot(e)}<span class="m"><b>${h(e.t)}</b><span>${h(gName(e.cal))}${e.time ? '・' + e.time : ''}</span></span>${e.w ? `<button type="button" class="btn s" data-a="new" data-v="gev" data-id="${h(e.id)}">編輯</button><button type="button" class="ib f" data-a="gdel" data-id="${h(e.id)}" aria-label="刪除 ${h(e.t)}">${ic('x')}</button>` : ''}</div>`).join('') || empty('這天沒有安排');
+  const W = gW(), pick = W.find(c => c.id === (ui.gs || GC?.cal)) || W.find(c => c.n === '藝業合作工作室') || W.find(c => c.p) || W[0];
+  const sync = !isAdm() || !G.on ? '' : `<section class="card an" style="--i:3"><div class="hd"><h2>同步到 Google 日曆</h2></div>${GC?.on ? `<div class="li"><span class="m"><b>${h(GC.name)}</b><span role="status">${h(G.busy || G.err || (G.last ? G.last + ' 已同步' : '—'))}</span></span><button type="button" class="btn s" data-a="gnow" ${G.busy ? 'disabled' : ''}>再同步一次</button></div>${G.hold ? `<div class="li"><span class="m"><b class="alert">有 ${G.hold} 筆要從 Google 日曆移除</b></span><button type="button" class="btn s" data-a="gnow" data-v="1">確認移除</button></div>` : ''}<button type="button" class="btn full" style="margin-top:12px" data-a="gend">停止同步</button>` : pick ? `<label class="sr" for="gs">寫入哪個日曆</label><select class="in" id="gs" data-c="gs">${W.map(c => `<option value="${h(c.id)}" ${c === pick ? 'selected' : ''}>${h(c.n)}</option>`).join('')}</select><button type="button" class="btn k full" style="margin-top:12px" data-a="gpre">預覽</button>` : empty('沒有可以寫入的日曆')}</section>`;
+  return `<div class="two">${monthCard(l)}<div class="col"><section class="card an" data-swap="${ui.cd}" style="--i:1"><div class="hd"><h2>${mdw(ui.cd)}</h2></div>${day}</section><section class="card an" style="--i:2"><div class="hd"><h2>顯示的日曆</h2>${G.on ? '<span class="sp"></span><button type="button" class="btn s" data-a="goff">中斷連接</button>' : ''}</div>${ck('act', '活動日曆', G.act)}${G.cals.map((c, i) => ck(i, c.n, c.on)).join('')}${G.err && !GC?.on ? `<p class="sm alert" role="status">${h(G.err)}</p>` : ''}</section>${sync}${G.on ? '' : `<section class="card an" style="--i:3">${empty(G.old ? 'Google 日曆的連線已到期' : '還沒連接 Google 日曆')}<div style="text-align:center;padding-bottom:16px"><button type="button" class="btn k" data-a="gon">${G.old ? '重新連接' : '連接 Google 日曆'}</button></div></section>`}</div></div>`;
+}
+M.gpre = () => {
+  const p = ui.gp, n = gName(modal.cal); if (!p) return sheet('同步預覽', '<p class="mut" role="status">讀取中…</p>', 560);
+  if (p.err) return sheet('同步預覽', '<p>讀不到這個日曆，沒有寫入任何內容。請再試一次。</p>', 560);
+  const R = (t, l) => l.length ? `<h3 style="margin:16px 0 6px">${t} ${l.length} 筆</h3>${l.slice().sort((a, b) => gWhen(a).localeCompare(gWhen(b))).map(x => `<div class="li"><span class="date" style="width:96px">${md(x.d)} ${x.t}</span><span class="m"><b>${h(x.n)}</b></span></div>`).join('')}` : '';
+  return sheet('同步預覽', `<p>寫入「${h(n)}」</p>${R('新增', p.add)}${R('更新', p.upd.map(x => x[0]))}${p.del.length ? `<h3 style="margin:16px 0 6px">移除 ${p.del.length} 筆</h3>${p.del.map(e => `<div class="li"><span class="m"><b>${h(e.summary)}</b></span></div>`).join('')}` : ''}${R('日曆上已經有，不重複寫入', p.skip)}${p.add.length + p.upd.length + p.del.length + p.skip.length ? '' : empty('目前沒有要寫入的行程')}<div class="acts"><button type="button" class="btn" data-a="close">先不要</button><button type="button" class="btn k" data-a="gbegin">開始同步</button></div>`, 560);
 };
-const has = (l, x) => S[l].some(y => y.id === x.id || (l === 'accts' && (x.acc ? y.acc === x.acc : y.name === x.name)) || (l === 'rules' && y.name === x.name && y.id !== 'u1'));
-function kindTo(c, k) { c.kind = k; if (k === 'self' && c.stage === '報價') c.stage = '洽談'; }
+M.gend = () => sheet('停止同步？', `<p>停止後，新工作台的修改不會再寫到「${h(GC?.name)}」。</p><div class="acts"><button type="button" class="btn" data-a="gstop" data-v="1">停止並移除已寫入的行程</button><button type="button" class="btn k" data-a="gstop">只停止</button></div>`, 480);
+M.gdel = () => { const e = G.ev.find(x => x.id === modal.id); return sheet('刪除行程？', `<p>會從 Google 日曆刪除「${h(e?.label)}」，沒辦法在這裡復原。</p><div class="acts"><button type="button" class="btn" data-a="close">先不要</button><button type="button" class="btn k" data-a="gdelgo">刪除</button></div>`, 420); };
+NEW.gev = withId(id => {
+  const e = G.ev.find(x => x.id === id), W = gW(); if (!G.on) return toast('請先連接 Google 日曆'); if (!e && !W.length) return toast('沒有可以寫入的日曆');
+  const mul = e && (e.raw.s.date ? add(e.raw.s.date, 1) !== e.raw.e?.date : false), T = [...(e ? [] : [{ k: 'cal', l: '日曆', t: 'select', o: W.map(c => [c.id, c.n]) }]), ...(!e && S.rules.length ? [{ k: 'tp', l: '規則範本', t: 'select', o: [['', '—'], ...S.rules.map(r => [r.id, `${r.name}（一次排 ${r.items.length} 筆）`])] }] : [])];
+  form(e ? '編輯行程' : '新增行程', [{ k: 'label', l: '行程名稱', r: 1, w: 1 }, { k: 'date', l: '日期', t: 'date', r: 1 }, { k: 'time', l: '時間', t: 'time' }, ...T], e ? { label: e.label, date: e.d0, time: e.raw.s.dateTime?.slice(11, 16) || '' } : { date: ui.cd, cal: (W.find(c => c.id === GC?.cal) || W.find(c => c.n === '藝業合作工作室') || W.find(c => c.p) || W[0]).id }, v => {
+    if (e) {
+      const t0 = e.raw.s.dateTime?.slice(11, 16) || '', min = e.raw.s.dateTime ? (new Date(e.raw.e.dateTime) - new Date(e.raw.s.dateTime)) / 6e4 : 60, days = mul ? Math.round((at(e.raw.e.date) - at(e.raw.s.date)) / 864e5) : 1;
+      gDo(() => gf(`${gCal(e.cal)}/${encodeURIComponent(e.gid)}`, { method: 'PATCH', body: { summary: v.label, ...(v.date === e.d0 && v.time === t0 ? {} : gTime(v.date, v.time, min, days)) } }), '行程已儲存');
+    } else {
+      const r = S.rules.find(x => x.id === v.tp), L = r ? r.items.map(i => [add(v.date, i.n), i.n ? '' : v.time, `${v.label}｜${i.t}`]) : [[v.date, v.time, v.label]];
+      const c = G.cals.find(x => x.id === v.cal); if (!c.on) { c.on = true; gKeep(); }
+      gDo(async () => { for (const x of L) await gf(gCal(v.cal), { method: 'POST', body: gNew({ summary: x[2], reminders: { useDefault: false, overrides: [] }, ...gTime(x[0], x[1]) }) }); }, `已加入 ${L.length} 筆行程`);
+    }
+    return { msg: '正在存到 Google 日曆…', nu: 1 };
+  });
+});
+async function gDo(f, t) { const same = gSame(); try { await f(); if (same()) { await gLoad(); toast(t); } } catch (e) { toast(e.code === 401 ? '連線已到期，沒有存到，請重新連接' : '沒有存到 Google 日曆，請再試一次'); if (same()) gLoad(); } }
+const gKeep = () => { try { localStorage.setItem(gK('off'), JSON.stringify(G.cals.filter(c => !c.on).map(c => c.id))); } catch (e) { } };
 Object.assign(A, {
-  async imp() {
-    if (ui.real !== '管理員') return; ui.imp = null; openM('imp'); const g = gen;
-    try {
-      const sh = db.collection('shared').doc('kaigang'), src = { source: 'server' }, [a, v, m] = await Promise.all([sh.get(src), sh.collection('vendors').get(src), db.collection('users').doc(auth.currentUser.uid).get(src)]);
-      if (g !== gen) return; if (!a.exists) throw { code: '找不到舊工作台的共用資料' };
-      const d = a.data(), vl = v.docs.map(x => ({ ...x.data(), id: x.data().id || x.id })).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)); ui.imp = { d, ...convert(d, vl, m.data() || {}) };
-    } catch (e) { ui.imp = { err: e.code || e.message || '未知錯誤' }; }
-    if (modal?.type === 'imp') drawModal();
+  gon() {
+    const O = window.google?.accounts?.oauth2; if (!O) return toast('Google 登入元件還沒載入，請過幾秒再按一次'); const u = auth.currentUser?.uid;
+    O.initTokenClient({
+      client_id: GID, scope: GSC, callback: r => {
+        if (auth.currentUser?.uid !== u) return; if (r.error || !r.access_token) return toast('沒有連接成功，請再試一次');
+        if (!O.hasGrantedAllScopes(r, GSC)) return toast('要勾選日曆的權限才能連接'); gUp(r.access_token, Date.now() + r.expires_in * 1000).then(() => G.on && toast('已連接 Google 日曆')).catch(() => { gOff(); gDraw(); toast('讀不到 Google 日曆，請再試一次'); });
+      }, error_callback: e => toast(e?.type === 'popup_closed' ? '已取消連接' : '打不開 Google 登入視窗，請允許彈出視窗')
+    }).requestAccessToken();
   },
-  async impgo() {
-    const I = ui.imp; if (!I?.o || I.busy || ui.real !== '管理員') return; I.busy = true; drawModal();
-    const b = JSON.stringify(S), add = {}; let n = 0, skip = new Set();
-    for (const l in I.o) { add[l] = I.o[l].filter(x => !has(l, x)); I.o[l].forEach(x => { if (l === 'cases' && !add[l].includes(x)) skip.add(x.id); }); if (l === 'pays') add[l] = add[l].filter(p => !skip.has(p.case)); if (l === 'rules' && add[l].length) S.rules = S.rules.filter(r => r.id !== 'u1'); S[l].push(...add[l].map(copy)); n += add[l].length; }
-    if (S.rules.length) ui.rule = S.rules[0].id;
-    S.log.unshift({ t: today() + ' ' + new Date().toTimeString().slice(0, 5), who: meName(), cat: '資料複製', label: '舊工作台', d: `複製 ${n} 筆` }); snap = b; await flush();
-    /* 存完後從雲端重新讀一次，和舊資料核對 */
-    try {
-      const R = {}; for (const l of Object.keys(I.o)) R[l] = (await col(l).get({ source: 'server' })).docs.map(x => x.data()); const mon = Object.fromEntries((await col('money').get({ source: 'server' })).docs.map(x => [x.id, x.data()])); R.cases.forEach(c => Object.assign(c, mon[c.id]));
-      const ids = new Set(I.o.cases.map(c => c.id)), O = tallyOld(I.d), W = tally(R, ids); I.res = W.map((r, i) => [r[0], O[i], r[1]]);
-      for (const k in IMPN) if (I.o[k].length) I.res.push([IMPN[k], I.o[k].length + ' 筆', I.o[k].filter(x => R[k].some(y => y.id === x.id || (k === 'accts' && (x.acc ? y.acc === x.acc : y.name === x.name)) || (k === 'rules' && y.name === x.name))).length + ' 筆']);
-      I.ok = I.res.every(r => r[1] === r[2]); I.res = I.res.map(r => r[1] === r[2] ? r : [r[0], r[1], `<b style="color:var(--alert)">${r[2]}</b>`]);
-    } catch (e) { I.err = '核對時讀取失敗：' + (e.code || e.message); }
-    I.busy = false; autoFix(); render(); if (modal?.type !== 'imp') openM('imp'); else drawModal();
+  goff() { gOff(); render(); toast('已中斷連接'); },
+  gcal(d) { const a = d.i === 'act', c = G.cals[d.i]; if (a) G.act = !G.act; else { c.on = !c.on; gKeep(); if (c.on) gLoad(); } render(); tick(`[data-a=gcal][data-i="${d.i}"]`, a ? G.act : c.on); },
+  gdel(d) { openM('gdel', { id: d.id }); },
+  gdelgo() { const e = G.ev.find(x => x.id === modal?.id); closeM(); if (e) gDo(() => gDel(e.cal, e.gid), '行程已刪除'); },
+  async gpre() { const id = $('#gs').value, same = gSame(); ui.gs = id; ui.gp = null; openM('gpre', { cal: id }); let p; try { p = await gPlan(id); } catch (e) { p = { err: 1 }; } if (!same() || modal?.type !== 'gpre') return; ui.gp = p; drawModal(); },
+  async gbegin(d, b) { const cal = modal?.cal; if (!cal || ui.real !== '管理員') return; b.disabled = true; const c = { on: true, cal, name: gName(cal) }; try { await gSave(c); } catch (e) { b.disabled = false; return toast('沒有儲存，請再試一次'); } GC = c; gLog(`開始同步到「${c.name}」`); closeM(); gSync(); },
+  gnow(d) { gSync(d.v === '1'); }, gend() { openM('gend'); },
+  async gstop(d, b) {
+    const c = { ...GC, on: false }, same = gSame(); b.disabled = true; try { await gSave(c); } catch (e) { b.disabled = false; return toast('沒有儲存，請再試一次'); }
+    GC = c; clearTimeout(gT); gLog(`停止同步到「${c.name}」`); closeM(); if (!d.v) return toast('已停止同步'); toast('正在移除…');
+    try { while (gRun) await new Promise(z => setTimeout(z, 200)); for (const e of await gAll(gCal(c.cal) + '?privateExtendedProperty=hub%3Dartswork&maxResults=2500')) { if (!same()) return; await gDel(c.cal, e.id); } toast('已停止，寫入的行程都移除了'); } catch (e) { toast('有些行程沒有移除，請再試一次'); }
   }
 });
-document.addEventListener('change', e => { if (e.target.dataset.c === 'impk') { const c = ui.imp?.o?.cases.find(x => x.id === e.target.dataset.id); if (c) kindTo(c, e.target.value); } });
+document.addEventListener('change', e => { if (e.target.dataset.c === 'gs') ui.gs = e.target.value; });
 
-delete A.login; delete A.doreset; delete A.reset; delete A.gon;
+
+delete A.login; delete A.doreset; delete A.reset;
 ui.role = ui.real = '檢視';
 if (!window.firebase?.firestore) gate('done', { t: '暫時打不開', b: '連不上登入服務，請檢查網路後重新整理。' });
 else {
