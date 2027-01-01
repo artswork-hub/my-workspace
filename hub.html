@@ -391,7 +391,8 @@ const K = id => S.cases.find(c => c.id === id);
 const cname = id => K(id)?.name || '';
 const dv = (c, s) => c.date || c.venue ? (c.date ? mdw(c.date) + ' ' + c.time : '—') + s + (c.venue || '—') : '—'; /* 沒填的一律顯示「—」 */
 const itemT = p => (p.case && cname(p.case)) || p.item || p.cat; /* 支出的項目＝哪場演出；沒有綁演出才用文字 */
-const steps = c => FLOW[c.kind];
+/* 自辦活動平常沒有洽談；原本就在洽談中的，保留到往下一步為止 */
+const steps = c => c.kind === 'self' && c.stage === '洽談' ? ['洽談', ...FLOW.self] : FLOW[c.kind];
 const qsum = c => c.quote.reduce((a, q) => a + (+q.a || 0), 0);
 const prepped = m => !!(m.prep || '').trim() && m.prep !== m.tpl;
 const needPrep = () => S.meets.filter(m => diff(m.date) >= 0 && !prepped(m)).sort(byD);
@@ -732,7 +733,7 @@ function may(v) { return ['calendar', 'ledger', 'month'].includes(v) ? isAdm() :
 const meName = () => ui.who;
 const linkOf = (u, t) => /^https?:\/\//i.test(u || '') ? `<a href="${h(u)}" target="_blank" rel="noopener noreferrer" style="margin-right:10px;color:inherit">${t}</a>` : '';
 const STS = ['洽談中', '籌辦中', '已上架', '準備完成', '待結帳', '已結案', '暫緩'];
-const stOpts = c => c.kind === 'self' ? STS.filter(s => s !== '洽談中') : STS;
+const stOpts = c => c.kind === 'self' && c.stage !== '洽談' ? STS.filter(s => s !== '洽談中') : STS;
 const TYPES = ['開放麥', '即興劇', '拼盤秀', '個人專場', '其他演出'], COUNTY = ['屏東', '高雄', '台南', '嘉義', '雲林', '彰化', '台中', '苗栗', '新竹', '桃園', '新北', '台北', '基隆', '宜蘭', '花蓮', '台東'], TST = ['未開賣', '售票中', '已結束', '完售'], CATS = ['場地', '演出費', '宣傳', '交通住宿', '器材技術', '餐飲', '雜項'], SETTLE = ['未結算', '部分結算', '已結清'];
 const VCAT = ['燈光音響', '場地租借', '印刷', '攝影', '餐飲', '其他'];
 const prods = v => [...new Set([OWNN, ...S.accts.map(a => a.name), ...(v ? [v] : [])])];
@@ -941,7 +942,7 @@ const case0 = NEW.case;
 NEW.case = (c, pre = {}) => {
   const val = c ? { ...c, status: statusOf(c) } : { kind: 'self', time: '19:00', ...pre };
   form(c ? '編輯演出' : '新增演出', [{ k: 'name', l: '演出名稱', r: 1, w: 1, p: '例：春季拼盤' }, ...(c ? [{ k: 'status', l: '整體狀態', t: 'select', o: c.arch ? ['已刪除'] : stOpts(c) }, { k: 'kind', l: '分類', t: 'select', o: [['self', '自辦活動'], ['ext', '外部活動']] }] : [{ k: 'kind', l: '分類', t: 'select', w: 1, o: [['self', '自辦活動'], ['ext', '外部活動']] }]), { k: 'prod', l: '製作人', t: 'select', o: ['', ...prods(val.prod)].map(x => [x, x || '—']) }, { k: 'type', l: '演出類型', t: 'select', o: ['', ...TYPES].map(x => [x, x || '—']) }, { k: 'venue', l: '場地', t: 'select', o: venues(val.venue) }, { k: 'county', l: '縣市', t: 'select', o: ['', ...COUNTY].map(x => [x, x || '—']) }, { k: 'date', l: '演出日期', t: 'date' }, { k: 'time', l: '時間', t: 'time' }, { k: 'perf', l: '演出者名單', w: 1 }, { k: 'client', l: '客戶', w: 1, p: '自辦活動可以不填' }, { k: 'price', l: '票價', t: 'num', n: 1 }, { k: 'cap', l: '座位數', t: 'num', n: 1 }, { k: 'tq', l: '線上購票', t: 'num', n: 1 }, { k: 'osq', l: '現場購票', t: 'num', n: 1 }, { k: 'tst', l: '售票狀態', t: 'select', o: ['', ...TST].map(x => [x, x || '請選擇']) }, { k: 'dueDate', l: '結算期限', t: 'date' }, { k: 'note', l: '備註', t: 'area', w: 1 }], val, v => {
-    if (c) { const k = K(c.id), s = v.status; delete v.status; Object.assign(k, v); if (!steps(k).includes(k.stage) && k.stage !== '已結案') k.stage = steps(k)[0]; if (!k.arch) setStatus(k, s); return { open: 'case', id: c.id }; }
+    if (c) { const k = K(c.id), s = v.status; delete v.status; Object.assign(k, v); if (k.kind === 'self' && k.stage === '報價') k.stage = '洽談'; if (!k.arch) setStatus(k, s); return { open: 'case', id: c.id }; }
     const n = { id: uid(), ta: '', osa: '', quote: [], qst: '草稿', dep: '', done: {}, settle: '未結算', arch: false, hold: false, ...v, stage: FLOW[v.kind][0] }; S.cases.push(n); return { open: 'case', id: n.id };
   });
 };
@@ -1233,7 +1234,7 @@ function convert(d, vend, me) {
   uniq(d.kgShows).forEach(s => {
     const b = s.box || {}, arch = !!s.archived; let st = arch ? (s.prevStatus && s.prevStatus !== '已封存' ? s.prevStatus : '洽談中') : s.status || '洽談中', se = SF[b.settle] || b.settle || '未結算'; if (!SETTLE.includes(se)) se = '未結算';
     if (se === '已結清') st = '已結案'; else if (st === '已結案') { st = '待結帳'; if (!arch) W.st.push(s.name); }
-    const hold = st === '暫緩', kind = (st === '洽談中' ? 'ext' : 'self'), [date, time] = DT(s.date), notes = [T0(s.note)]; let type = TF[s.type] || T0(s.type);
+    const hold = st === '暫緩', kind = 'self', [date, time] = DT(s.date), notes = [T0(s.note)]; let type = TF[s.type] || T0(s.type);
     if (type && !TYPES.includes(type)) { W.ty.push(s.name); notes.push('原本的演出類型：' + type); type = '其他演出'; }
     const c = { id: s.id, kind, name: T0(s.name) || '未命名', stage: hold ? '籌辦' : STG[st] || '籌辦', hold, arch, date, time, venue: T0(s.venue), county: T0(s.county) || COUNTY.find(x => T0(s.venue).includes(x)) || '', client: '', type, prod: T0(s.producer), perf: Array.isArray(s.performers) ? s.performers.join('、') : T0(s.performers), price: N0(s.price) || '', cap: N0(s.seats) || '', tq: N0(s.ticketCount) || '', ta: N0(s.onlineAmt) || '', osq: N0(b.onsite) || '', osa: N0(b.onsiteAmt) || '', tst: { 已完售: '完售', 停售: '已結束' }[s.ticketStatus] || T0(s.ticketStatus), dueDate: DT(s.dueDate)[0], settle: se, quote: [], qst: '草稿', dep: '', done: {}, note: '' };
     if (c.stage === '已結案') c.before = { 已結案: '結帳' }[s.statusBeforeClose] || STG[s.statusBeforeClose] || '結帳';
@@ -1286,7 +1287,7 @@ M.imp = () => {
   return sheet('複製舊工作台資料', `<p class="mut" style="margin-bottom:10px">按「開始複製」才會寫入，舊工作台不會被修改。</p>${impT(['項目', '舊工作台'], [...tally(o).map((r, i) => [r[0], O[i]]), ...Object.keys(IMPN).filter(k => o[k].length).map(k => [IMPN[k], o[k].length + ' 筆'])])}${dup ? `<p class="warn sm" style="margin-top:10px">有 ${dup} 筆已經在新工作台，不會重複複製，也不會蓋掉。</p>` : ''}${warn.length ? `<h3 style="margin:16px 0 6px">請留意</h3><ul class="impw">${warn.map(w => `<li>${h(w)}</li>`).join('')}</ul>` : ''}<h3 style="margin:16px 0 6px">每場演出的分類</h3>${o.cases.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(c => `<div class="li"><span class="m"><b>${h(c.name)}</b><span>${c.date ? c.date.replace(/-/g, '/') : '—'}・${c.arch ? '已封存' : statusOf(c)}</span></span><select class="in mini" id="impk-${h(c.id)}" data-c="impk" data-id="${h(c.id)}" aria-label="${h(c.name)} 分類"><option value="self" ${c.kind === 'self' ? 'selected' : ''}>自辦活動</option><option value="ext" ${c.kind === 'ext' ? 'selected' : ''}>外部活動</option></select></div>`).join('')}<div class="acts"><button type="button" class="btn" data-a="close">先不要</button><button type="button" class="btn k" data-a="impgo" ${I.busy ? 'disabled' : ''}>${I.busy ? '複製中…' : '開始複製'}</button></div>`, 640);
 };
 const has = (l, x) => S[l].some(y => y.id === x.id || (l === 'accts' && (x.acc ? y.acc === x.acc : y.name === x.name)) || (l === 'rules' && y.name === x.name && y.id !== 'u1'));
-function kindTo(c, k) { c.kind = k; if (c.stage !== '已結案' && !steps(c).includes(c.stage)) c.stage = steps(c)[0]; }
+function kindTo(c, k) { c.kind = k; if (k === 'self' && c.stage === '報價') c.stage = '洽談'; }
 Object.assign(A, {
   async imp() {
     if (ui.real !== '管理員') return; ui.imp = null; openM('imp'); const g = gen;
@@ -1313,7 +1314,7 @@ Object.assign(A, {
     I.busy = false; autoFix(); render(); if (modal?.type !== 'imp') openM('imp'); else drawModal();
   }
 });
-document.addEventListener('change', e => { if (e.target.dataset.c === 'impk') { const c = ui.imp?.o?.cases.find(x => x.id === e.target.dataset.id); if (c) { const s = c.stage; kindTo(c, e.target.value); if (c.kind === 'ext' && s === '籌辦' && c.s0) c.stage = c.s0; if (s === '洽談') c.s0 = s; } } });
+document.addEventListener('change', e => { if (e.target.dataset.c === 'impk') { const c = ui.imp?.o?.cases.find(x => x.id === e.target.dataset.id); if (c) kindTo(c, e.target.value); } });
 
 delete A.login; delete A.doreset; delete A.reset; delete A.gon;
 ui.role = ui.real = '檢視';
