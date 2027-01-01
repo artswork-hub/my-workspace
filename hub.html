@@ -479,7 +479,7 @@ const V = {
     let n = 0;
     const dl = ev.filter(e => e.date === ui.day);
     return `${hello()}<i class="qs" hidden></i>
-    <!--kb--><section class="card rhythm an" style="--i:4"><div class="hd"><h2>工作節奏</h2><span class="sp"></span><button type="button" class="ib f" data-a="week" data-v="-1" aria-label="前七天">${ic('left')}</button><span class="b sm">${md(days[0])} – ${md(days[6])}</span><button type="button" class="ib f" data-a="week" data-v="1" aria-label="後七天">${ic('right')}</button></div>${legend()}
+    <!--kb--><section class="card rhythm an" style="--i:4"><div class="hd"><h2>本週行程</h2><span class="sp"></span><button type="button" class="ib f" data-a="week" data-v="-1" aria-label="前七天">${ic('left')}</button><span class="b sm">${md(days[0])} – ${md(days[6])}</span><button type="button" class="ib f" data-a="week" data-v="1" aria-label="後七天">${ic('right')}</button></div>${legend()}
     <div class="rh">${days.map(d => { const l = ev.filter(e => e.date === d); return `<button type="button" class="day" data-a="day" data-v="${d}" aria-pressed="${d === ui.day}" aria-label="${mdw(d)}，${l.length} 件事"><span class="c">${l.length}</span>${l.slice(0, 4).map(e => `<i class="blk ${anim ? 'in' : ''}" style="--c:${C[e.c]};--i:${n++}"></i>`).join('')}<span class="w">${WD[at(d).getDay()]}</span><span class="n">${d.slice(8)}</span></button>`; }).join('')}</div>
     <div class="sub">${dl.map(evRow).join('') || empty(mdw(ui.day), '這天沒有安排。')}</div></section>`;
   },
