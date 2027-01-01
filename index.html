@@ -898,7 +898,7 @@ V.vendors = () => {
   return `<h1>合作廠商聯絡簿</h1>${demo()}${bar2(seg('con', cats, ui.con, 'fit'), '')}<section class="card an">${l.map(c => { const v = vstat(c.name), w = S.dq.some(q => q.vid === c.id); return open('con:' + c.id, `<span class="m"><b>${h(c.name)}</b><span>${h([c.who, c.how].filter(Boolean).join('・') || '還沒有窗口')}${is(c) === '場地' ? `・合作 ${v[0]} 次${v[1] ? '，最近 ' + md(v[1]) : ''}` : c.note ? '・' + h(c.note) : ''}</span></span>${w ? pill('待審核刪除', 'pink') : ''}${c.on === false ? pill('已停用') : ''}${pill(c.cat)}${ic('right')}`); }).join('') || empty('還沒有資料', '按「新增」建立。')}</section>`;
 };
 V.settings = () => {
-  const me = S.accts.find(a => a.name === meName()), T = { 我的帳號: () => `<section class="card an"><div class="hd"><h2>我的帳號</h2></div>${kv([['顯示名稱', h(meName())], ['權限', h(ui.role)], ['帳號', h(accT(me?.acc || ui.mail) || '—')]])}</section>`, 顯示: () => `<section class="card an"><div class="hd"><h2>顯示</h2></div><div class="li"><span class="m"><b>動態效果</b></span><button type="button" class="btn" id="mo" data-a="mo">${motion ? '關閉動態效果' : '開啟動態效果'}</button></div>${[['off', '顯示已停用']].map(([k, t]) => `<div class="li"><span class="m"><b>${t}</b></span><button type="button" class="btn" id="sw-${k}" data-a="sw" data-v="${k}" aria-pressed="${ui[k]}">${ui[k] ? '關閉' : '開啟'}</button></div>`).join('')}${ui.real === '管理員' && isAdm() ? `<div class="li"><span class="m"><b>核對舊工作台內容</b></span><button type="button" class="btn" id="chk" data-a="chk">核對</button></div>` : ''}${ui.real === '管理員' ? `<div class="li"><span class="m"><b>測試身份</b></span><select class="in mini" id="role" data-c="role" aria-label="測試身份">${['管理員', '製作人', '檢視'].map(r => `<option ${r === ui.role ? 'selected' : ''}>${r}</option>`).join('')}</select></div>` : ''}</section>`, 帳號: () => `<section class="card an"><div class="hd"><h2>帳號與製作人</h2><span class="sp"></span><button type="button" class="btn k" data-a="new" data-v="acct">${ic('plus')}新增帳號</button></div><div class="li"><span class="m"><b>${OWNN}（我）</b><span>${h(accT(ui.mail))}</span></span>${pill('管理員', 'purple')}</div>${S.accts.map(a => `<div class="li acr"><button type="button" class="m" data-a="new" data-v="acct" data-id="${a.id}"><b>${h(a.name)}</b><span>${h(accT(a.acc) || '還沒填帳號')}</span></button>${sel('accts', a.id, 'role', ['製作人', '檢視'], a.role, a.name + ' 權限')}${a.acc && !a.acc.endsWith(OLDMAIL) ? `<button type="button" class="btn s" data-a="rpw" data-id="${a.id}">寄重設信</button>` : ''}<button type="button" class="btn s" data-a="adel" data-id="${a.id}">移除</button></div>`).join('')}</section>`,
+  const me = S.accts.find(a => a.name === meName()), T = { 我的帳號: () => `<section class="card an"><div class="hd"><h2>我的帳號</h2></div>${kv([['顯示名稱', h(meName())], ['權限', h(ui.role)], ['帳號', h(accT(me?.acc || ui.mail) || '—')]])}</section>`, 顯示: () => `<section class="card an"><div class="hd"><h2>顯示</h2></div><div class="li"><span class="m"><b>動態效果</b></span><button type="button" class="btn" id="mo" data-a="mo">${motion ? '關閉動態效果' : '開啟動態效果'}</button></div>${[['off', '顯示已停用']].map(([k, t]) => `<div class="li"><span class="m"><b>${t}</b></span><button type="button" class="btn" id="sw-${k}" data-a="sw" data-v="${k}" aria-pressed="${ui[k]}">${ui[k] ? '關閉' : '開啟'}</button></div>`).join('')}${ui.real === '管理員' ? `<div class="li"><span class="m"><b>測試身份</b></span><select class="in mini" id="role" data-c="role" aria-label="測試身份">${['管理員', '製作人', '檢視'].map(r => `<option ${r === ui.role ? 'selected' : ''}>${r}</option>`).join('')}</select></div>` : ''}</section>`, 帳號: () => `<section class="card an"><div class="hd"><h2>帳號與製作人</h2><span class="sp"></span><button type="button" class="btn k" data-a="new" data-v="acct">${ic('plus')}新增帳號</button></div><div class="li"><span class="m"><b>${OWNN}（我）</b><span>${h(accT(ui.mail))}</span></span>${pill('管理員', 'purple')}</div>${S.accts.map(a => `<div class="li acr"><button type="button" class="m" data-a="new" data-v="acct" data-id="${a.id}"><b>${h(a.name)}</b><span>${h(accT(a.acc) || '還沒填帳號')}</span></button>${sel('accts', a.id, 'role', ['製作人', '檢視'], a.role, a.name + ' 權限')}${a.acc && !a.acc.endsWith(OLDMAIL) ? `<button type="button" class="btn s" data-a="rpw" data-id="${a.id}">寄重設信</button>` : ''}<button type="button" class="btn s" data-a="adel" data-id="${a.id}">移除</button></div>`).join('')}</section>`,
     審核: () => `<section class="card an" style="margin-bottom:16px"><div class="hd"><h2>帳號審核</h2></div>${S.appr.map(a => `<div class="li"><span class="m"><b>${h(accT(a.acc))}</b><span>${md(a.at)} 註冊</span></span><button type="button" class="btn s" data-a="appr" data-id="${a.id}" data-v="0">拒絕</button><button type="button" class="btn k s" data-a="appr" data-id="${a.id}" data-v="1">核准</button></div>`).join('') || empty('沒有待審核的帳號', '')}</section><section class="card an" style="--i:1"><div class="hd"><h2>刪除申請</h2></div>${S.dq.map(q => `<div class="li"><span class="m"><b>刪除「${h(q.name)}」</b><span>${h(q.by)}・${md(q.at)} 申請</span></span><button type="button" class="btn s" data-a="dq" data-id="${q.id}" data-v="0">拒絕</button><button type="button" class="btn k s" data-a="dq" data-id="${q.id}" data-v="1">核准</button></div>`).join('') || empty('沒有刪除申請', '製作人要刪除廠商時會送到這裡。')}</section>`,
     修改紀錄: () => { const u = k => [...new Set(S.log.map(l => l[k]))]; return `<section class="card an"><div class="flt" style="margin-bottom:8px"><label class="sr" for="au-q">搜尋紀錄</label><input class="in mini" id="au-q" data-c="au" data-k="q" placeholder="搜尋內容" value="${h(ui.au.q || '')}">${[['who', '全部帳號'], ['cat', '全部類別']].map(([k, t]) => `<select class="in mini" id="au-${k}" data-c="au" data-k="${k}" aria-label="${t}"><option value="">${t}</option>${u(k).map(x => `<option ${x === ui.au[k] ? 'selected' : ''}>${h(x)}</option>`).join('')}</select>`).join('')}</div><div id="aul">${logL()}</div></section>`; },
     每日一句: () => { const cs = [...new Set(S.quotes.map(q => q.cat).filter(Boolean))], l = S.quotes.filter(q => !ui.qc || q.cat === ui.qc); return `<section class="card an"><div class="hd"><h2>每日一句</h2><select class="in mini" id="qc" data-c="qc" aria-label="分類"><option value="">全部分類</option>${cs.map(c => `<option ${c === ui.qc ? 'selected' : ''}>${h(c)}</option>`).join('')}</select><span class="sp"></span><button type="button" class="btn k" data-a="new" data-v="quote">${ic('plus')}新增句子</button></div><div data-sort="quotes">${l.map(q => `<div class="dr" data-id="${q.id}"><button type="button" class="grip" aria-label="拖曳排序，也可以按上下鍵">${ic('grip')}</button><div class="li"><span class="m"><b>${h(q.text)}</b><span>${h([q.who, q.cat].filter(Boolean).join('・'))}</span></span><button type="button" class="btn s" data-a="new" data-v="quote" data-id="${q.id}">編輯</button><button type="button" class="ib f" data-a="qtdel" data-id="${q.id}" aria-label="刪除句子">${ic('x')}</button></div></div>`).join('') || empty('還沒有句子', '')}</div></section>`; } };
@@ -1460,46 +1460,6 @@ function convert(d, vend, me) {
   const nd = o.cases.filter(c => !c.date && !c.arch).length; if (nd) warn.push(`${nd} 場還沒有演出日期，會照樣複製`);
   return { o, warn };
 }
-/* ---------- 逐字核對舊工作台的內容（只讀取舊資料，只補新工作台） ---------- */
-const CKF = {
-  meets: ['會議', x => x.name, { name: '名稱', type: '類型', date: '日期', time: '時間', place: '地點', people: '參與人', prep: '會前資料', min: '會議紀錄' }],
-  eps: ['集數', x => x.ep + ' ' + (x.topic || ''), { ep: '集數', topic: '主題', rec: '錄音日期', time: '錄音時間', st: '進度', hosts: '主持人', guest: '嘉賓', owner: '負責人', place: '地點', script: '腳本', pub: '上架連結', note: '備註' }],
-  todos: ['專案', x => x.label, { label: '名稱', st: '進度', body: '內容' }],
-  cases: ['演出', x => x.name, { name: '名稱', date: '日期', time: '時間', venue: '場地', county: '縣市', type: '類型', prod: '製作人', perf: '演出者', price: '票價', cap: '座位數', tq: '線上張數', ta: '線上購票', osq: '現場張數', osa: '現場購票', note: '備註' }],
-  cons: ['聯絡人', x => x.name, { name: '名稱', who: '聯絡人', how: '聯絡方式', note: '備註' }],
-  cal: ['行程', x => x.title, { title: '名稱', date: '日期', time: '時間', note: '備註' }]
-};
-const CKT = ['prep', 'min', 'note', 'script', 'pub', 'body', 'topic', 'guest', 'perf', 'who', 'how', 'place', 'people', 'hosts']; /* 新的是空白時，預設補上；日期和時間可能是刻意清掉的，不預設 */
-const ckN = v => (Array.isArray(v) ? v.join('、') : String(v ?? '')).replace(/\r\n/g, '\n').trim();
-function ckDiff(o) {
-  const L = []; let n = 0;
-  for (const l in CKF) o[l].forEach(x => {
-    n++; const y = S[l].find(z => z.id === x.id), t = CKF[l][1](x).trim() || '未命名'; if (!y) return L.push({ l, id: x.id, t, all: x, on: false });
-    for (const f in CKF[l][2]) { const a = ckN(x[f]), b = ckN(y[f]); if (a && a !== b) L.push({ l, id: x.id, t, f, a, b, v: x[f], on: !b && CKT.includes(f) }); }
-  });
-  return { L, n };
-}
-M.chk = () => {
-  const I = ui.chk, T = '核對舊工作台內容'; if (!I) return sheet(T, '<p class="mut" role="status">核對中…</p>', 680); if (I.err) return sheet(T, '<p>讀不到舊資料，沒有更改任何內容。請再試一次。</p>', 560);
-  if (!I.L.length) return sheet(T, `<p>${I.n} 筆資料的文字內容都一致。</p><div class="acts"><button type="button" class="btn k" data-a="close">完成</button></div>`, 480);
-  const box = (k, v) => `<div class="sm"><b>${k}</b><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto">${h(v || '—')}</div></div>`;
-  return sheet(T, `<p style="margin-bottom:10px">核對 ${I.n} 筆，有 ${I.L.length} 處不一樣。勾選的會改用舊工作台的內容。</p>${I.L.map((d, i) => `<div style="border-top:1px solid var(--line);padding:12px 0"><label class="chk" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="ck-${i}" data-c="ckon" data-i="${i}" ${d.on ? 'checked' : ''}><span>${CKF[d.l][0]}「${h(d.t)}」${d.all ? '不在新工作台' : '・' + CKF[d.l][2][d.f]}</span></label>${d.all ? '' : `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${box('舊工作台', d.a)}${box('新工作台', d.b)}</div>`}</div>`).join('')}<div class="acts"><button type="button" class="btn" data-a="close">先不要</button><button type="button" class="btn k" data-a="chkgo">補上勾選的內容</button></div>`, 680);
-};
-Object.assign(A, {
-  async chk() {
-    if (ui.real !== '管理員') return; ui.chk = null; openM('chk'); const g = gen;
-    try {
-      const sh = db.collection('shared').doc('kaigang'), src = { source: 'server' }, [a, v, m] = await Promise.all([sh.get(src), sh.collection('vendors').get(src), db.collection('users').doc(auth.currentUser.uid).get(src)]);
-      if (g !== gen) return; if (!a.exists) throw { code: 'none' }; ui.chk = ckDiff(convert(a.data(), v.docs.map(x => ({ ...x.data(), id: x.data().id || x.id })), m.data() || {}).o);
-    } catch (e) { console.warn('chk', e.code || e); ui.chk = { err: 1 }; }
-    if (modal?.type === 'chk') drawModal();
-  },
-  chkgo() {
-    const P = ui.chk.L.filter(d => d.on); if (!P.length) return toast('還沒有勾選'); closeM();
-    act(`已補上 ${P.length} 處內容`, () => P.forEach(d => { if (d.all) { if (!S[d.l].some(x => x.id === d.id)) S[d.l].push(copy(d.l === 'cases' ? { ...MF, ...d.all } : d.all)); return; } const y = S[d.l].find(x => x.id === d.id); if (y) y[d.f] = copy(d.v); }));
-  }
-});
-document.addEventListener('change', e => { if (e.target.dataset.c === 'ckon') ui.chk.L[+e.target.dataset.i].on = e.target.checked; });
 
 delete A.login; delete A.doreset; delete A.reset;
 ui.role = ui.real = '檢視';
