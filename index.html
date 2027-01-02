@@ -512,7 +512,7 @@ const V = {
   },
   meetings() {
     const up = S.meets.some(m => diff(m.date) >= 0); if (!ui.mtS) ui.mt = up || !S.meets.length ? '未開始' : '已結束'; /* 沒有未開始的會議時，直接顯示已結束 */
-    const l = S.meets.filter(m => (diff(m.date) >= 0) === (ui.mt === '未開始')).sort(byD); if (ui.mt !== '未開始') l.reverse();
+    const l = S.meets.filter(m => (diff(m.date) >= 0) === (ui.mt === '未開始')).sort(byD);
     return `<h1>會議紀錄</h1>${demo()}<div class="row wrap" style="margin-bottom:16px">${seg('mt', ['未開始', '已結束'], ui.mt, 'fit')}</div><section class="card an">${l.map(m => ui.mt === '未開始' ? meetRow(m) : open('meet:' + m.id, `<span class="date">${md(m.date)}</span><span class="m"><b>${h(m.name)}</b><span class="mtx">${h((m.min || m.prep || '').trim() || '—')}</span></span>${m.min ? pill('已紀錄', 'green') : pill('未紀錄', 'pink')}${ic('right')}`)).join('') || empty('沒有會議', '按「新增」建立。')}</section>`;
   },
   podcast: () => `<h1>有聊直說 Podcast</h1>${demo()}<div class="row" style="margin-bottom:16px"><span class="mut">藝業合作工作室 出品</span><span class="sp"></span><button type="button" class="btn k" data-a="new" data-v="ep">${ic('plus')}新增集數</button></div><div class="grid">${S.eps.slice().sort((a, b) => b.ep.localeCompare(a.ep)).map((e, i) => { const n = EPS.indexOf(e.st); return open('ep:' + e.id, `<span class="row">${pill(e.st, n === 5 ? 'green' : n ? 'blue' : '')}<span class="sm mut">${e.ep}</span></span><h3>${h(e.topic || '—')}</h3><span class="sm mut">來賓：${h(e.guest || '—')}・錄音：${e.rec ? mdw(e.rec) : '—'}</span><div class="st">${EPS.map((_, j) => `<i class="${j < n || n === 5 ? 'on' : j === n ? 'now' : ''}"></i>`).join('')}</div>`, 'case an" style="--c:var(--green);--i:' + i); }).join('')}</div>`,
