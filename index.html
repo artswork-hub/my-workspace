@@ -380,7 +380,7 @@ const TODO = {
   籌辦: ['確認場地', '確認演員名單', '聯絡廠商（燈光音響、攝影）', '收齊演員介紹與照片'], 上架售票: ['活動頁上架', '社群公告', '確認售票數字'],
   演出: ['流程表傳給所有人', '確認進場時間', '演出後回收器材'], 結帳: ['填入最後票房', '收齊發票與收據', '確認款項都收到']
 };
-const KIND = { self: '自辦活動', ext: '外部活動' }, EPS = ['待討論', '撰寫腳本中', '已定稿', '已錄音', '剪輯中', '已上架'];
+const KIND = { self: '自辦活動', ext: '外部活動' }, EPS = ['待討論', '撰寫腳本中', '已定稿', '已錄音', '剪輯中', '已上架', '已結束'];
 const TPL = {
   外部活動會議: '想確認的事\n1. 活動日期、時間與人數\n2. 場地條件與設備\n3. 預算與付款方式\n\n我們要先準備\n- 過去演出照片或影片\n- 報價單',
   籌辦會議: '目前進度\n- \n\n要決定的事\n1. 場地與進場時間\n2. 演員名單與順序\n3. 宣傳時程\n\n會後由誰負責\n- ',
@@ -886,8 +886,8 @@ V.box = () => {
 /* ---------- 專案製作、Podcast、聯絡簿、設定 ---------- */
 V.projects = () => `<h1>專案製作</h1>${demo()}${bar2(`<span class="mut">${S.todos.filter(t => t.st !== '已完成').length} 項待完成，共 ${S.todos.length} 項</span>`, '')}<div class="col">${['待完成', '進行中', '已完成'].map((g, i) => { const l = S.todos.filter(t => t.st === g); return `<section class="card an" style="--i:${i}"><div class="hd"><h2>${g}</h2><span class="mut">${l.length}</span></div><div data-sort="todos">${l.map(t => `<div class="dr" data-id="${t.id}"><button type="button" class="grip wr" aria-label="拖曳排序，也可以按上下鍵">${ic('grip')}</button><button type="button" class="ck" data-a="tdone" data-id="${t.id}" aria-pressed="${t.st === '已完成'}" aria-label="${h(t.label)} 完成"><i>${ic('check')}</i></button>${open('todo:' + t.id, `<span class="m"><b>${h(t.label)}</b>${t.body ? `<span class="cl">${h(t.body.split('\n')[0])}</span>` : ''}</span>${ic('right')}`)}</div>`).join('') || '<p class="mut">目前沒有項目。</p>'}</div></section>`; }).join('')}</div>`;
 delete V.contacts;
-const epCol = s => { const n = EPS.indexOf(s); return n === 5 ? 'green' : n ? 'blue' : ''; };
-const epCard = (e, i = 0) => { const n = EPS.indexOf(e.st); return open('ep:' + e.id, `<span class="row">${pill(e.st, n === 5 ? 'green' : n ? 'blue' : '')}<span class="sm mut">${h(e.ep)}</span></span><h3>${h(e.topic || '—')}</h3><span class="sm mut">主持：${h((e.hosts || []).join('、') || '—')}・嘉賓：${h(e.guest || '—')}</span><br><span class="sm mut">錄音：${e.rec ? mdw(e.rec) + ' ' + h(e.time || '') : '—'}${e.place ? '・' + h(e.place) : ''}</span><div class="st">${EPS.map((_, j) => `<i class="${j < n || n === 5 ? 'on' : j === n ? 'now' : ''}"></i>`).join('')}</div>`, 'case an" style="--c:var(--green);--i:' + i); };
+const epCol = s => { const n = EPS.indexOf(s); return n >= 5 ? 'green' : n ? 'blue' : ''; };
+const epCard = (e, i = 0) => { const n = EPS.indexOf(e.st); return open('ep:' + e.id, `<span class="row">${pill(e.st, epCol(e.st))}<span class="sm mut">${h(e.ep)}</span></span><h3>${h(e.topic || '—')}</h3><span class="sm mut">主持：${h((e.hosts || []).join('、') || '—')}・嘉賓：${h(e.guest || '—')}</span><br><span class="sm mut">錄音：${e.rec ? mdw(e.rec) + ' ' + h(e.time || '') : '—'}${e.place ? '・' + h(e.place) : ''}</span><div class="st">${EPS.slice(0, 6).map((_, j) => `<i class="${j < n || n >= 5 ? 'on' : j === n ? 'now' : ''}"></i>`).join('')}</div>`, 'case an" style="--c:var(--green);--i:' + i); };
 const epN = e => +(String(e.ep).match(/\d+/) || [0])[0], epC = (a, b) => epN(a) - epN(b) || String(a.ep).localeCompare(String(b.ep)); /* 沒有數字的（試錄）排最前面 */
 V.podcast = () => {
   const l = S.eps.slice().sort(epC);
