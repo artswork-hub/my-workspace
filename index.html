@@ -698,7 +698,7 @@ const A = {
       if (dep) r('訂金', dep, v.d1 || today()); if (tot - dep) r(dep ? '尾款' : '全額', tot - dep, v.d2); return { open: 'case', id: c.id, tab: '收支', msg: '收款項目已自動建立' };
     }, '確認並建立收款');
   },
-  addrecv() { const c = cur(); form('加收款', [{ k: 'label', l: '名稱', r: 1, p: '例：加演費' }, { k: 'amt', l: '金額', t: 'num', r: 1, n: 1 }, { k: 'due', l: '到期日', t: 'date', r: 1, w: 1 }], { due: add(today(), 14) }, v => { S.recv.push({ id: uid(), case: c.id, label: v.label, amt: +v.amt, due: v.due, paid: '', inv: false, ch: [] }); return { open: 'case', id: c.id, tab: '收支' }; }); },
+  addrecv() { const c = cur(); form('新增收款', [{ k: 'label', l: '名稱', r: 1, p: '例：加演費' }, { k: 'amt', l: '金額', t: 'num', r: 1, n: 1 }, { k: 'due', l: '到期日', t: 'date', r: 1, w: 1 }], { due: add(today(), 14) }, v => { S.recv.push({ id: uid(), case: c.id, label: v.label, amt: +v.amt, due: v.due, paid: '', inv: false, ch: [] }); return { open: 'case', id: c.id, tab: '收支' }; }); },
   tix() { const c = cur(); form('票房', [{ k: 'tq', l: '售出張數', t: 'num', n: 1 }, { k: 'cap', l: '總張數', t: 'num', n: 1 }, { k: 'ta', l: '票房金額', t: 'num', n: 1, w: 1 }], { tq: c.tq, cap: c.cap, ta: c.ta }, v => { Object.assign(K(c.id), v); return { open: 'case', id: c.id, tab: '收支' }; }); },
   editcase: () => NEW.case(cur()), editmeet: () => NEW.meet(cur()), editep: () => NEW.ep(cur()), editcon: () => NEW.con(cur()),
   copycase() { const c = cur(), n = { ...c, id: uid(), name: c.name + '（複製）', stage: steps(c)[0], date: '', tq: '', ta: '', qst: '草稿', dep: '', done: {}, extra: [], quote: JSON.parse(JSON.stringify(c.quote)) }; act('', () => S.cases.push(n)); openM('case', { id: n.id, tab: '資料' }); toast('已複製，日期和收支從空白開始', true); },
