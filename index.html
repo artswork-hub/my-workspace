@@ -1054,7 +1054,14 @@ const js = v => v && typeof v === 'object' ? Array.isArray(v) ? '[' + v.map(js).
 const copy = v => JSON.parse(JSON.stringify(v));
 let auth, db, base = {}, ord = {}, offs = [], ready = false, gen = 0, ft, saving = 0;
 const keyOf = (l, x) => l === 'accts' ? x.acc ? x.acc.toLowerCase() : 'none-' + x.id : x.id;
-const col = l => db.collection('artswork').doc('main').collection(l);
+let TP = false; /* 專案製作每個帳號分開存；權限還沒更新時先用原本共用的位置 */
+const pub = l => db.collection('artswork').doc('main').collection(l), col = l => l === 'todos' && TP ? pub('own').doc(auth.currentUser.uid).collection('todos') : pub(l);
+async function ownTodos(g) {
+  TP = false; const r = pub('own').doc(auth.currentUser.uid).collection('todos');
+  try { await r.limit(1).get({ source: 'server' }); } catch (e) { if (e.code === 'permission-denied') return; throw e; } if (g !== gen) return;
+  if (ui.real === '管理員') { const q = await pub('todos').get({ source: 'server' }); if (g !== gen) return; if (!q.empty) { const w = db.batch(); q.docs.slice(0, 200).forEach(d => { w.set(r.doc(d.id), d.data()); w.delete(d.ref); }); await w.commit(); } if (g !== gen) return; } /* 原本共用的專案移到管理員自己的位置 */
+  TP = true;
+}
 
 function order(l) { /* 每筆資料帶一個順序，多人同時新增也不會互相蓋掉 */
   const o = ord[l] = ord[l] || {}, a = S[l], ks = a.map(x => keyOf(l, x)), kn = ks.filter(k => o[k] !== undefined);
@@ -1067,7 +1074,7 @@ function rows() {
   for (const l of W) {
     if (l === 'money') continue; const o = l === 'log' ? null : order(l); R[l] = {}; if (l === 'cases') R.money = {};
     S[l].forEach((x, i) => {
-      if (l === 'log') { if (!x.id) { x.id = uid(); x.n = Date.now() - i / 1000; x.uid = auth.currentUser.uid; } R.log[x.id] = copy(x); return; }
+      if (l === 'log') { if (TP && ui.real !== '管理員' && x.cat === LOGC.todos) return; if (!x.id) { x.id = uid(); x.n = Date.now() - i / 1000; x.uid = auth.currentUser.uid; } R.log[x.id] = copy(x); return; }
       const k = keyOf(l, x), d = copy(x); d._o = o[k];
       if (l === 'cases') { const m = {}; for (const f in MF) { m[f] = d[f] ?? copy(MF[f]); delete d[f]; } if (base.money?.[k] || !base.cases?.[k] || js(m) !== js(MF)) R.money[k] = m; }
       R[l][k] = d;
@@ -1131,7 +1138,7 @@ function onSnap(l, q) {
 }
 function stop() { gen++; ready = false; clearTimeout(gT); clearTimeout(gX); G = G0(); GC = null; clearTimeout(ft); offs.forEach(f => f()); offs = []; base = {}; ord = {}; snap = null; S = empty0(); }
 async function load() {
-  stop(); const g = gen;
+  stop(); const g = gen; if (ui.real !== '檢視') await ownTodos(g); if (g !== gen) return;
   await Promise.all(LV[ui.real].map(l => new Promise((ok, no) => {
     const src = l === 'log' ? col(l).orderBy('n', 'desc').limit(300) : col(l);
     offs.push(src.onSnapshot({ includeMetadataChanges: true }, q => { if (g !== gen) return; onSnap(l, q); if (!q.metadata.fromCache) ok(); }, e => { no(e); if (g === gen && ready) { stop(); resolveUser(auth.currentUser); } }));
